@@ -1,0 +1,47 @@
+{
+    "nickname": {
+        "longitudMinima": 3,
+        "longitudMaxima": 20
+    },
+    "salaDeEspera": {
+        "tiempoExpiracionSegundos": 180,
+        "cantidadMinimaJugadores": 2,
+        "longitudCodigoPartida": 6
+    },
+    "juego": {
+        "longitudInicialSerpiente": 1,
+        "movimientosPorSegundo": 3,
+        "cuentaRegresivaSegundos": 3,
+        "penalizacionColisionLargoSerpiente": 2,
+        "celdasPorJugador": 11,
+        "veneno": {
+            "intervaloAparicionSegundos": 10,
+            "cantidadMaxima": 3,
+            "inmovilizacionSegundos": 3,
+            "penalizacionLargoSerpiente": 1
+        }
+    },
+    "colores": [
+        "#ff0000",
+        "#ff7000",
+        "#ffff00",
+        "#00ff6a",
+        "#00ffff",
+        "#007bff",
+        "#0000ff",
+        "#8400ff",
+        "#ff00bb",
+        "#ff0055",
+        "#895129",
+        "#637112",
+        "#084d0b",
+        "#05362c",
+        "#34495e",
+        "#ffffff",
+        "#000000"
+    ],
+    "tematicas": [
+        "estandar",
+        "fruitMix"
+    ]
+}
