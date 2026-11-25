@@ -13,6 +13,7 @@ El servidor carga y valida `config.json` al arrancar mediante la clase `ConfigMa
 | `nickname.longitudMinima`, `nickname.longitudMaxima` | Límites de longitud para el nickname (relacionado con RF-02 y RF-23). |
 | `salaDeEspera.tiempoExpiracionSegundos` | Tiempo antes de cancelar una sala de espera sin iniciar (relacionado con RF-06). |
 | `salaDeEspera.cantidadMinimaJugadores` | Mínimo de participantes para crear una partida (relacionado con RF-04). |
+| `salaDeEspera.cantidadMaximaJugadores` | Máximo de participantes por partida; no puede superar la cantidad de colores disponibles (relacionado con RF-04). |
 | `salaDeEspera.longitudCodigoPartida` | Longitud del código de identificación de partida (relacionado con RF-05). |
 | `juego.movimientosPorSegundo` | Número de movimientos que avanza la serpiente por segundo. Es su velocidad. (relacionado con RF-13). |
 | `juego.cuentaRegresivaSegundos` | Cuenta regresiva antes de jugar (relacionado con RF-12). |

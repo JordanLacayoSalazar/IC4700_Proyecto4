@@ -1,0 +1,177 @@
+.panel-partidas-espera {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  margin: 0;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid var(--verde-borde);
+  border-radius: 14px;
+  background: #0e110fdc;
+  color: var(--texto-principal);
+  backdrop-filter: blur(5px);
+}
+
+.panel-partidas-espera .MuiTypography-root,
+.panel-partidas-espera .MuiButton-root,
+.panel-partidas-espera .MuiAlert-root {
+  font-family: 'Pixel Emulator', sans-serif;
+}
+
+.encabezado-partidas-espera {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.encabezado-partidas-espera h2 {
+  margin: 0;
+  color: var(--texto-principal);
+  font-size: clamp(18px, 3vw, 24px);
+}
+
+.encabezado-partidas-espera p {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 11px;
+}
+
+.volver-partidas-espera.MuiButton-root {
+  align-self: flex-start;
+  padding-left: 0;
+  color: var(--verde-acento);
+}
+
+.lista-partidas-espera {
+  display: grid;
+  min-height: 0;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px;
+}
+
+.tarjeta-partida-espera {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid var(--borde-sutil);
+  border-radius: 11px;
+  background: #090c0a;
+}
+
+.tarjeta-partida-espera.partida-llena {
+  filter: grayscale(1);
+  opacity: 0.58;
+}
+
+.boton-unirse-partida.MuiButton-root {
+  align-self: flex-end;
+  min-height: 38px;
+  border: 1px solid var(--verde-borde-fuerte);
+  color: var(--verde-acento);
+  font-size: 10px;
+}
+
+.boton-unirse-partida.MuiButton-root:hover {
+  border-color: var(--verde-acento);
+  background-color: #0ed14526;
+}
+
+.boton-unirse-partida.MuiButton-root.Mui-disabled {
+  border-color: #929b9440;
+  color: #929b9480;
+}
+
+.error-unirse-partida.MuiAlert-root {
+  padding-block: 2px;
+  font-size: 9px;
+}
+
+.encabezado-tarjeta-partida {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.encabezado-tarjeta-partida h3 {
+  margin: 0;
+  color: var(--verde-acento);
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+
+.encabezado-tarjeta-partida span {
+  color: var(--texto-secundario);
+  font-size: 9px;
+  text-align: right;
+}
+
+.tarjeta-partida-espera p,
+.jugadores-unidos-partida span {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 10px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.tarjeta-partida-espera strong {
+  color: var(--texto-principal);
+  font-weight: 400;
+}
+
+.jugadores-unidos-partida {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.estado-partidas-espera {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 120px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--texto-secundario);
+  font-size: 11px;
+  text-align: center;
+}
+
+.paginacion-partidas-espera.MuiPagination-root {
+  align-self: center;
+  flex: 0 0 auto;
+}
+
+.paginacion-partidas-espera .MuiPaginationItem-root {
+  color: var(--texto-secundario);
+  font-family: 'Pixel Emulator', sans-serif;
+}
+
+.paginacion-partidas-espera .MuiPaginationItem-root.Mui-selected {
+  background-color: #0ed14533;
+  color: var(--verde-acento);
+}
+
+.paginacion-partidas-espera .MuiPaginationItem-root:hover {
+  background-color: #0ed14526;
+}
+
+.estado-partidas-espera .MuiCircularProgress-root {
+  color: var(--verde-acento);
+}

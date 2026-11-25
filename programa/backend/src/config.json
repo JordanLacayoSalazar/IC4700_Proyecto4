@@ -6,6 +6,7 @@
     "salaDeEspera": {
         "tiempoExpiracionSegundos": 180,
         "cantidadMinimaJugadores": 2,
+        "cantidadMaximaJugadores": 8,
         "longitudCodigoPartida": 6
     },
     "juego": {
@@ -17,7 +18,7 @@
         "veneno": {
             "intervaloAparicionSegundos": 10,
             "cantidadMaxima": 3,
-            "inmovilizacionSegundos": 3,
+            "inmovilizacionSegundosSerpiente": 3,
             "penalizacionLargoSerpiente": 1
         }
     },
@@ -25,23 +26,19 @@
         "#ff0000",
         "#ff7000",
         "#ffff00",
-        "#00ff6a",
+        "#00ff00",
         "#00ffff",
-        "#007bff",
         "#0000ff",
         "#8400ff",
         "#ff00bb",
-        "#ff0055",
+        "#ff8559",
         "#895129",
         "#637112",
-        "#084d0b",
         "#05362c",
-        "#34495e",
-        "#ffffff",
-        "#000000"
+        "#6d6745",
+        "#ffffff"
     ],
     "tematicas": [
-        "estandar",
-        "fruitMix"
+        "Estándar"
     ]
 }

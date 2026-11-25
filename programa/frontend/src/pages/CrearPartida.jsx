@@ -20,8 +20,8 @@ import {
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import ArrowLeftIcon from '@mui/icons-material/ArrowLeft'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
-import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import PartidaApi from '../api/PartidaApi.js'
+import SalaDeEspera from './SalaDeEspera.jsx'
 import './styles/CrearPartida.css'
 
 /*
@@ -41,7 +41,6 @@ function CrearPartida({ onVolver }) {
   const [erroresCampos, setErroresCampos] = useState({})
   const [cargando, setCargando] = useState(true)
   const [enviando, setEnviando] = useState(false)
-  const [mensajeCopia, setMensajeCopia] = useState('')
 
   useEffect(() => {
     let componenteActivo = true
@@ -110,16 +109,6 @@ function CrearPartida({ onVolver }) {
     setErroresCampos((errores) => ({ ...errores, cantidadJugadores: '' }))
   }
 
-  /* Copia al portapapeles el código que asignó el servidor. */
-  async function copiarCodigo() {
-    try {
-      await navigator.clipboard.writeText(partidaCreada.codigo)
-      setMensajeCopia('Código copiado.')
-    } catch {
-      setMensajeCopia('No se pudo copiar automáticamente; selecciona el código.')
-    }
-  }
-
   if (cargando) {
     return (
       <Box className="crear-partida estado-creacion">
@@ -130,22 +119,7 @@ function CrearPartida({ onVolver }) {
   }
 
   if (partidaCreada) {
-    return (
-      <Box className="crear-partida resultado-creacion">
-        <Typography component="p" className="etiqueta-creacion">PARTIDA CREADA</Typography>
-        <Typography component="h2">Comparte este código</Typography>
-        <Typography component="p" className="codigo-partida">{partidaCreada.codigo}</Typography>
-        <Typography component="p" className="detalle-creacion">
-          {partidaCreada.cantidadJugadores} jugadores · {partidaCreada.tematica} · {partidaCreada.tipoJuego === 'tiempo' ? 'Tiempo' : 'Largo'}: {partidaCreada.valorObjetivo}
-        </Typography>
-        <Typography component="p" className="detalle-creacion">¡¡¡¡¡¡¡¡¡IMPLEMENTAR SALA DE ESPERA!!!!!!!!!!!!</Typography>
-        <Box className="acciones-creacion">
-          <Button variant="outlined" startIcon={<ContentCopyIcon />} onClick={copiarCodigo}>Copiar código</Button>
-          <Button variant="contained" onClick={onVolver}>Volver al menú</Button>
-        </Box>
-        {mensajeCopia && <Typography className="mensaje-copia">{mensajeCopia}</Typography>}
-      </Box>
-    )
+    return <SalaDeEspera partida={partidaCreada} onVolver={onVolver} />
   }
 
   return (
@@ -225,6 +199,7 @@ function CrearPartida({ onVolver }) {
                   backgroundColor: '#0e110f',
                   color: '#e9eee9',
                   border: '1px solid #4bfa835c',
+                  '& .MuiMenuItem-root': { fontFamily: "'Pixel Emulator', sans-serif" },
                   '& .MuiMenuItem-root:hover': { backgroundColor: '#18211a' },
                   '& .MuiMenuItem-root.Mui-selected': { backgroundColor: '#0ed14533' },
                   '& .MuiMenuItem-root.Mui-selected:hover': { backgroundColor: '#0ed14552' },
@@ -234,7 +209,7 @@ function CrearPartida({ onVolver }) {
           }}
         >
           {opciones.tematicas.map((valor) => (
-            <MenuItem key={valor} value={valor}>{valor === 'fruitMix' ? 'Fruit mix' : valor.charAt(0).toUpperCase() + valor.slice(1)}</MenuItem>
+            <MenuItem key={valor} value={valor}>{valor}</MenuItem>
           ))}
         </Select>
         {erroresCampos.tematica && <FormHelperText>{erroresCampos.tematica}</FormHelperText>}
@@ -250,7 +225,7 @@ function CrearPartida({ onVolver }) {
           setErroresCampos((errores) => ({ ...errores, cantidadJugadores: '' }))
         }}
         error={Boolean(erroresCampos.cantidadJugadores)}
-        helperText={erroresCampos.cantidadJugadores || `Mínimo ${opciones.cantidadMinimaJugadores}; máximo ${opciones.cantidadMaximaJugadores} según los colores disponibles.`}
+        helperText={erroresCampos.cantidadJugadores || `Mínimo ${opciones.cantidadMinimaJugadores} jugadores y máximo ${opciones.cantidadMaximaJugadores} jugadores.`}
         slotProps={{
           htmlInput: { min: 2, step: 1 },
           input: {

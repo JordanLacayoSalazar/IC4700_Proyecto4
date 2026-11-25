@@ -1,6 +1,7 @@
 export default class NicknameManager {
     longitudMinima
     longitudMaxima
+    limpiezaDePartidasAlLiberarNickname = null
     socketIdPorNickname = new Map() // Mapa para buscar un nickname mediante socket ID. Ej: { 'jordan' => 'socket-123' }
     nicknamePorSocketId = new Map() // Mapa para buscar un socket ID mediante nickname Ej: { 'socket-123' => 'jordan' }
 
@@ -13,6 +14,16 @@ export default class NicknameManager {
     constructor(configuracionNickname) {
         this.longitudMinima = configuracionNickname.longitudMinima
         this.longitudMaxima = configuracionNickname.longitudMaxima
+    }
+
+    /*
+     * Entradas: función que limpia las partidas en espera asociadas a un nickname liberado.
+     * Salidas: registra la limpieza que se ejecutará junto con la liberación del nickname.
+     * Restricciones: limpieza debe ser una función.
+     * Objetivo: evitar que el cupo del jugador quede ocupado al salir del menú o desconectarse.
+     */
+    registrarLimpiezaDePartidasAlLiberarNickname(metodoLimpieza) {
+        this.limpiezaDePartidasAlLiberarNickname = metodoLimpieza
     }
 
     /*
@@ -61,7 +72,7 @@ export default class NicknameManager {
                 reservado: false,
             }
         }
-
+        // Por seguridad: caso raro en el que el socket aún tenga nickname, por lo que se reemplaza.
         this.liberarNickname(socketId)
         this.socketIdPorNickname.set(resultadoDisponibilidad.nicknameNormalizado, socketId)
         this.nicknamePorSocketId.set(socketId, resultadoDisponibilidad.nicknameNormalizado)
@@ -94,7 +105,7 @@ export default class NicknameManager {
     liberarNickname(socketId) {
         const nicknameNormalizado = this.nicknamePorSocketId.get(socketId)
 
-        // Si el socket no tiene un nickname registrado, no hay ninguna reserva que liberar.
+        // Si el socket no tiene un nickname registrado, no hay ninguna reserva de nickname que liberar.
         if (nicknameNormalizado === undefined) {
             return false
         }
@@ -104,6 +115,11 @@ export default class NicknameManager {
         // Si los mapas quedaron desactualizados y el nickname ahora pertenece a otro socket,
         // no se borra esa reserva para no liberar el nickname de otra conexión.
         if (this.socketIdPorNickname.get(nicknameNormalizado) === socketId) {
+            // Al desconectarse el socket, también se limpia su nickname en las salas de espera donde estaba.
+            if (typeof this.limpiezaDePartidasAlLiberarNickname === 'function') {
+                this.limpiezaDePartidasAlLiberarNickname(nicknameNormalizado)
+            }
+
             this.socketIdPorNickname.delete(nicknameNormalizado)
         }
 

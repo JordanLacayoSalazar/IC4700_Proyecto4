@@ -33,6 +33,43 @@ export default class SocketClient {
     }
 
     /*
+     * Entradas: nombre del evento Socket.IO y función que procesará sus datos.
+     * Salidas: registra la función para escuchar ese evento.
+     * Restricciones: evento debe ser un texto y listener debe ser una función.
+     * Objetivo: centralizar en SocketClient el registro de eventos recibidos del backend.
+     */
+    static escucharEvento(evento, listener) {
+        this.socket.on(evento, listener)
+    }
+
+    /*
+     * Entradas: nombre del evento Socket.IO y función previamente registrada.
+     * Salidas: retira únicamente esa función de escucha.
+     * Restricciones: listener debe ser la misma referencia entregada a escucharEvento.
+     * Objetivo: detener una suscripción concreta sin afectar otros listeners del evento.
+     */
+    static apagarEscuchaEvento(evento, listener) {
+        this.socket.off(evento, listener)
+    }
+
+    /*
+     * Entradas: nombre del evento y, opcionalmente, datos para el servidor.
+     * Salidas: true si el evento se emitió; false si no existe conexión.
+     * Restricciones: el socket debe estar conectado para enviar el evento.
+     * Objetivo: enviar notificaciones que no necesitan acuse de recibo.
+     */
+    static emitirSinRespuesta(evento, datos) {
+        if (!this.socket.connected) return false
+
+        if (datos === undefined) {
+            this.socket.emit(evento)
+        } else {
+            this.socket.emit(evento, datos)
+        }
+        return true
+    }
+
+    /*
      * Entradas: objeto con funciones onConectar, onDesconectar y onErrorConexion.
      * Salidas: registra los escuchadores de conexión para informar cambios a la interfaz.
      * Restricciones: las funciones recibidas deben manejar los eventos de conexión.

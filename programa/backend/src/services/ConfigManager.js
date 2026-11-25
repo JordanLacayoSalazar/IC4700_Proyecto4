@@ -36,6 +36,7 @@ export default class ConfigManager {
         this.verificarSalaDeEspera(configuracion.salaDeEspera)
         this.verificarNumerosJuego(configuracion.juego)
         this.verificarColores(configuracion.colores)
+        this.verificarCapacidadJugadores(configuracion.salaDeEspera, configuracion.colores)
         this.verificarTematicas(configuracion.tematicas)
     }
 
@@ -86,13 +87,31 @@ export default class ConfigManager {
     /*
      * Entradas: objeto de configuración salaDeEspera.
      * Salidas: lanza un error si algún parámetro no es un entero positivo.
-     * Restricciones: debe contener tiempoExpiracionSegundos, cantidadMinimaJugadores y longitudCodigoPartida.
+     * Restricciones: debe contener tiempoExpiracionSegundos, cantidadMinimaJugadores,
+     *                cantidadMaximaJugadores y longitudCodigoPartida.
      * Objetivo: validar los parámetros de las partidas en espera.
      */
     static verificarSalaDeEspera(salaDeEspera) {
         this.verificarEnteroPositivo(salaDeEspera.tiempoExpiracionSegundos, 'salaDeEspera.tiempoExpiracionSegundos')
         this.verificarEnteroPositivo(salaDeEspera.cantidadMinimaJugadores, 'salaDeEspera.cantidadMinimaJugadores')
+        this.verificarEnteroPositivo(salaDeEspera.cantidadMaximaJugadores, 'salaDeEspera.cantidadMaximaJugadores')
         this.verificarEnteroPositivo(salaDeEspera.longitudCodigoPartida, 'salaDeEspera.longitudCodigoPartida')
+
+        if (salaDeEspera.cantidadMinimaJugadores > salaDeEspera.cantidadMaximaJugadores) {
+            throw new Error('salaDeEspera.cantidadMinimaJugadores no puede superar salaDeEspera.cantidadMaximaJugadores.')
+        }
+    }
+
+    /*
+     * Entradas: configuración de sala de espera y lista de colores.
+     * Salidas: lanza un error si el máximo configurado de jugadores excede la paleta disponible.
+     * Restricciones: la cantidad máxima debe ser un entero positivo y los colores deben haberse validado previamente.
+     * Objetivo: asegurar que cada jugador pueda recibir un color único.
+     */
+    static verificarCapacidadJugadores(salaDeEspera, colores) {
+        if (salaDeEspera.cantidadMaximaJugadores > colores.length) {
+            throw new Error('salaDeEspera.cantidadMaximaJugadores no puede superar la cantidad de colores disponibles.')
+        }
     }
 
     /*
@@ -113,7 +132,7 @@ export default class ConfigManager {
         }
         this.verificarEnteroPositivo(juego.veneno.intervaloAparicionSegundos, 'juego.veneno.intervaloAparicionSegundos')
         this.verificarEnteroPositivo(juego.veneno.cantidadMaxima, 'juego.veneno.cantidadMaxima')
-        this.verificarEnteroPositivo(juego.veneno.inmovilizacionSegundos, 'juego.veneno.inmovilizacionSegundos')
+        this.verificarEnteroPositivo(juego.veneno.inmovilizacionSegundosSerpiente, 'juego.veneno.inmovilizacionSegundosSerpiente')
         this.verificarEnteroPositivo(juego.veneno.penalizacionLargoSerpiente, 'juego.veneno.penalizacionLargoSerpiente')
     }
 
@@ -142,9 +161,10 @@ export default class ConfigManager {
     /*
      * Entradas: lista de temáticas habilitadas.
      * Salidas: lanza un error si la lista está vacía, contiene textos vacíos,
-     *          duplicados o no incluye "estandar".
-     * Restricciones: cada elemento debe ser un texto no vacío.
-     * Objetivo: validar las temáticas que el servidor permitirá seleccionar.
+     *          nombres vacíos, duplicados o no incluye la temática estándar.
+     * Restricciones: cada elemento debe ser un texto no vacío; "Estándar" se reconoce sin distinguir
+     *                mayúsculas ni tildes, y las temáticas duplicadas se comparan del mismo modo.
+     * Objetivo: validar las temáticas que el servidor permitirá seleccionar sin cambiar su escritura original.
      */
     static verificarTematicas(tematicas) {
         if (!Array.isArray(tematicas) || tematicas.length === 0) {
@@ -155,14 +175,28 @@ export default class ConfigManager {
             if (typeof tematica !== 'string' || tematica.trim() === '') {
                 throw new Error('Cada temática debe ser un texto no vacío.')
             }
-            tematicasNoRepetidas.add(tematica)
+            tematicasNoRepetidas.add(this.normalizarNombreTematica(tematica))
         }
         if (!tematicasNoRepetidas.has('estandar')) {
-            throw new Error('La lista "tematicas" debe incluir la temática "estandar".')
+            throw new Error('La lista "tematicas" debe incluir la temática Estándar.')
         }
         if (tematicasNoRepetidas.size !== tematicas.length) {
             throw new Error('La lista "tematicas" no puede contener temáticas repetidas.')
         }
+    }
+
+    /*
+     * Entradas: nombre de temática no vacío.
+     * Salidas: versión normalizada para comparar nombres sin distinguir mayúsculas ni tildes.
+     * Restricciones: tematica debe ser un texto.
+     * Objetivo: reconocer la temática estándar aunque se escriba, por ejemplo, como "Estándar".
+     */
+    static normalizarNombreTematica(tematica) {
+        return tematica
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase()
     }
 
     /*

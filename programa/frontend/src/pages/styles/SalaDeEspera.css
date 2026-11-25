@@ -1,0 +1,75 @@
+.sala-espera {
+  display: flex;
+  width: min(100%, 620px);
+  max-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  overflow-y: auto;
+  margin: auto;
+  padding: clamp(22px, 4vw, 38px);
+  border: 1px solid var(--verde-borde);
+  border-radius: 14px;
+  background: #0e110fdc;
+  color: var(--texto-principal);
+  text-align: center;
+  backdrop-filter: blur(5px);
+}
+
+.sala-espera .MuiTypography-root,
+.sala-espera .MuiButton-root {
+  font-family: 'Pixel Emulator', sans-serif;
+}
+
+.etiqueta-sala-espera.MuiTypography-root {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.codigo-sala-espera.MuiTypography-root {
+  margin: 0;
+  color: var(--verde-acento);
+  font-size: clamp(34px, 9vw, 58px);
+  letter-spacing: 0.14em;
+}
+
+.boton-copiar-sala.MuiButton-root,
+.boton-volver-sala.MuiButton-root {
+  min-height: 44px;
+  border: 1px solid var(--verde-borde-fuerte);
+  background-color: #4bfa8314;
+  color: var(--texto-principal);
+  font-size: 11px;
+  text-transform: none;
+}
+
+.boton-copiar-sala.MuiButton-root:hover,
+.boton-volver-sala.MuiButton-root:hover {
+  background-color: var(--verde-acento);
+  color: #061009;
+}
+
+.temporizador-sala-espera.MuiTypography-root {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 12px;
+}
+
+.temporizador-sala-espera span {
+  color: var(--verde-acento);
+  font-size: 20px;
+}
+
+.mensaje-sala-espera.MuiTypography-root {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 10px;
+}
+
+.sala-espera .MuiAlert-root {
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 10px;
+}

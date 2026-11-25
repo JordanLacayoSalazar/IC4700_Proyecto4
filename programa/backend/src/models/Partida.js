@@ -4,9 +4,11 @@ export default class Partida {
     valorObjetivo
     tematica
     cantidadJugadores
-    nicknameCreador
+    nicknameAnfitrion
+    nicknamesUnidos = []
     estado
     fechaCreacion
+    fechaExpiracion
 
     /*
      * Entradas: código único, configuración de juego y nickname del creador.
@@ -14,14 +16,16 @@ export default class Partida {
      * Restricciones: los datos deben haber sido validados por PartidaManager.
      * Objetivo: representar la configuración y el estado inicial de una partida.
      */
-    constructor({ codigo, tipoJuego, valorObjetivo, tematica, cantidadJugadores, nicknameCreador }) {
+    constructor({ codigo, tipoJuego, valorObjetivo, tematica, cantidadJugadores, nicknameAnfitrion, tiempoExpiracionSegundos }) {
         this.codigo = codigo
         this.tipoJuego = tipoJuego
         this.valorObjetivo = valorObjetivo
         this.tematica = tematica
         this.cantidadJugadores = cantidadJugadores
-        this.nicknameCreador = nicknameCreador
+        this.nicknameAnfitrion = nicknameAnfitrion // El creador es el primer anfitrión
+        this.nicknamesUnidos = [nicknameAnfitrion]
         this.estado = 'esperando'
         this.fechaCreacion = new Date().toISOString()
+        this.fechaExpiracion = new Date(Date.now() + tiempoExpiracionSegundos * 1000).toISOString()
     }
 }

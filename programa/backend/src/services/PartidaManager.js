@@ -5,6 +5,8 @@ import ValidadorEntradas from '../utils/ValidadorEntradas.js'
 export default class PartidaManager {
     configuracion
     partidas = new Map() // Ej: { 'ABC123' => ObjPartida }
+    partidasTemporizadoresExpiracion = new Map()
+    notificadorCambios = null
 
     /*
      * Entradas: configuración validada desde config.json.
@@ -17,16 +19,168 @@ export default class PartidaManager {
     }
 
     /*
+     * Entradas: función que notifica cambios en la lista de partidas.
+     * Salidas: registra la función para llamarla cuando se cree, inicie o cancele una partida.
+     * Restricciones: notificador debe ser una función.
+     * Objetivo: permitir que el controlador actualice a los clientes suscritos sin acoplar el servicio a Socket.IO.
+     */
+    registrarNotificadorCambios(notificador) {
+        this.notificadorCambios = notificador
+    }
+
+    /*
+     * Entradas: ninguna.
+     * Salidas: invoca el notificador registrado, si existe.
+     * Restricciones: ninguna.
+     * Objetivo: avisar al controlador cuando cambia la lista de partidas por iniciar.
+     */
+    notificarCambioPartidas() {
+        if (typeof this.notificadorCambios === 'function') {
+            this.notificadorCambios()
+        }
+    }
+
+    /*
      * Entradas: ninguna.
      * Salidas: opciones de creación de la configuración del servidor.
-     * Restricciones: requiere las secciones salaDeEspera, tematicas y colores.
+     * Restricciones: requiere las secciones salaDeEspera y tematicas de la configuración validada.
      * Objetivo: entregar al formulario las temáticas y los límites válidos.
      */
     obtenerOpcionesCreacion() {
         return {
             tematicas: this.configuracion.tematicas,
             cantidadMinimaJugadores: this.configuracion.salaDeEspera.cantidadMinimaJugadores,
-            cantidadMaximaJugadores: this.configuracion.colores.length,
+            cantidadMaximaJugadores: this.configuracion.salaDeEspera.cantidadMaximaJugadores,
+        }
+    }
+
+    /*
+     * Entradas: ninguna.
+     * Salidas: lista segura de partidas que siguen esperando jugadores.
+     * Restricciones: considera únicamente partidas con estado "esperando".
+     * Objetivo: proporcionar los datos necesarios para que los clientes consulten las salas disponibles.
+     */
+    obtenerPartidasEsperando() {
+        return Array.from(this.partidas.values())
+            .filter((partida) => partida.estado === 'esperando')
+            .map((partida) => ({
+                codigo: partida.codigo,
+                tematica: partida.tematica,
+                tipoJuego: partida.tipoJuego,
+                valorObjetivo: partida.valorObjetivo,
+                cantidadJugadores: partida.cantidadJugadores,
+                cantidadJugadoresUnidos: partida.nicknamesUnidos.length,
+                jugadoresUnidos: [...partida.nicknamesUnidos],
+                fechaExpiracion: partida.fechaExpiracion,
+            }))
+    }
+
+    /*
+     * Entradas: nickname cuya reserva se está liberando.
+     * Salidas: cantidad de partidas en espera de las que se retiró al nickname.
+     * Restricciones: solo modifica partidas que continúan en estado "esperando".
+     * Objetivo: liberar los cupos al abandonar la aplicación y eliminar las salas que queden vacías.
+     */
+    liberarNicknameDePartidasEnEspera(nickname) {
+        let partidasModificadas = 0
+
+        for (const partida of this.partidas.values()) {
+            if (partida.estado !== 'esperando') continue // La partida inició
+
+            const indiceNickname = partida.nicknamesUnidos.indexOf(nickname)
+            if (indiceNickname === -1) continue // No está en la sala de espera
+
+            partida.nicknamesUnidos.splice(indiceNickname, 1)
+            partidasModificadas += 1
+
+            if (partida.nicknamesUnidos.length === 0) {
+                this.eliminarPartidaEnEspera(partida.codigo, false)
+            }
+        }
+
+        if (partidasModificadas > 0) {
+            this.notificarCambioPartidas()
+        }
+
+        return partidasModificadas
+    }
+
+    /*
+     * Entradas: código de partida y nickname que abandona la sala.
+     * Salidas: resultado de la salida e indicador de si la partida fue eliminada.
+     * Restricciones: solo se puede salir de una partida existente que siga esperando y a la que pertenezca el nickname.
+     * Objetivo: liberar un cupo al retirarse de la sala y borrar la partida cuando ya no tenga participantes.
+     */
+    salirDePartidaEnEspera(codigo, nickname) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'esperando') {
+            return { valido: false, mensaje: 'La partida ya no está disponible.' }
+        }
+
+        const indiceNickname = partida.nicknamesUnidos.indexOf(nickname)
+        if (indiceNickname === -1) {
+            return { valido: false, mensaje: 'No formas parte de esta sala de espera.' }
+        }
+
+        partida.nicknamesUnidos.splice(indiceNickname, 1)
+        const partidaEliminada = partida.nicknamesUnidos.length === 0
+
+        if (partidaEliminada) {
+            this.eliminarPartidaEnEspera(codigo)
+        } else {
+            this.notificarCambioPartidas()
+        }
+
+        return { valido: true, partidaEliminada }
+    }
+
+    /*
+     * Entradas: código de una partida que sigue en espera.
+     * Salidas: true si se eliminó la partida o false si ya no existía o había iniciado.
+     * Restricciones: solo elimina partidas cuyo estado sea "esperando".
+     * Objetivo: cancelar el temporizador y quitar de memoria una sala que quedó sin jugadores.
+     */
+    eliminarPartidaEnEspera(codigo, notificar = true) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'esperando') return false
+
+        const temporizador = this.partidasTemporizadoresExpiracion.get(codigo)
+        if (temporizador) clearTimeout(temporizador)
+        this.partidasTemporizadoresExpiracion.delete(codigo)
+        this.partidas.delete(codigo)
+        if (notificar) this.notificarCambioPartidas()
+        return true
+    }
+
+    /*
+     * Entradas: código de partida y nickname de la persona que quiere unirse.
+     * Salidas: resultado de la solicitud; al aceptarla, agrega el nickname a los participantes.
+     * Restricciones: la partida debe existir, seguir esperando, tener cupo y no incluir ya al nickname.
+     * Objetivo: permitir que una persona se una a una partida disponible y actualizar la lista en vivo.
+     */
+    unirseAPartida(codigo, nickname) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'esperando') {
+            return { valido: false, mensaje: 'La partida ya no está disponible.' }
+        }
+
+        if (partida.nicknamesUnidos.includes(nickname)) {
+            return { valido: false, mensaje: 'Ya formas parte de esta partida.' }
+        }
+
+        if (partida.nicknamesUnidos.length >= partida.cantidadJugadores) {
+            return { valido: false, mensaje: 'La partida ya está llena.' }
+        }
+
+        partida.nicknamesUnidos.push(nickname)
+        this.notificarCambioPartidas()
+        return {
+            valido: true,
+            partida: {
+                codigo: partida.codigo,
+                fechaExpiracion: partida.fechaExpiracion,
+                nicknamesUnidos: [...partida.nicknamesUnidos],
+            },
         }
     }
 
@@ -38,7 +192,7 @@ export default class PartidaManager {
      *               la temática y cantidad de jugadores deben cumplir config.json.
      * Objetivo: validar la solicitud, construir Partida y conservarla en la colección del servidor.
      */
-    crearPartida(datosPartida, nicknameCreador) {
+    crearPartida(datosPartida, nicknameAnfitrion) {
         const resultadoValidacion = this.validarDatosCreacion(datosPartida)
         if (!resultadoValidacion.valido) {
             return resultadoValidacion
@@ -51,11 +205,64 @@ export default class PartidaManager {
             valorObjetivo: datosPartida.valorObjetivo,
             tematica: datosPartida.tematica,
             cantidadJugadores: datosPartida.cantidadJugadores,
-            nicknameCreador,
+            nicknameAnfitrion,
+            tiempoExpiracionSegundos: this.configuracion.salaDeEspera.tiempoExpiracionSegundos,
         })
 
         this.partidas.set(partida.codigo, partida)
+        this.programarExpiracionPartida(partida.codigo)
+        this.notificarCambioPartidas()
         return { valido: true, partida }
+    }
+
+    /*
+     * Entradas: código de una partida recién creada.
+     * Salidas: guarda un temporizador que cancela la partida cuando vence su plazo de espera.
+     * Restricciones: la partida debe existir y el tiempo de expiración debe provenir de config.json validado.
+     * Objetivo: aplicar salaDeEspera.tiempoExpiracionSegundos a cada partida creada.
+     */
+    programarExpiracionPartida(codigo) {
+        const tiempoExpiracionMilisegundos = this.configuracion.salaDeEspera.tiempoExpiracionSegundos * 1000
+        const temporizador = setTimeout(() => this.expirarPartida(codigo), tiempoExpiracionMilisegundos)
+        this.partidasTemporizadoresExpiracion.set(codigo, temporizador)
+    }
+
+    /*
+     * Entradas: código de la partida cuyo tiempo de espera venció.
+     * Salidas: true si eliminó una partida que seguía esperando o false si ya no existe o inició.
+     * Restricciones: solo elimina partidas con estado "esperando".
+     * Objetivo: cancelar salas que no comenzaron dentro del plazo configurado y actualizar la lista en vivo.
+     */
+    expirarPartida(codigo) {
+        this.partidasTemporizadoresExpiracion.delete(codigo)
+        const partida = this.partidas.get(codigo)
+
+        if (!partida || partida.estado !== 'esperando') return false
+
+        this.partidas.delete(codigo)
+        this.notificarCambioPartidas()
+        return true
+    }
+
+    /*
+     * Entradas: código de una partida que terminó su preparación y va a iniciar.
+     * Salidas: resultado que indica si cambió la partida a estado "iniciada".
+     * Restricciones: la partida debe existir y seguir en estado "esperando".
+     * Objetivo: cancelar la expiración de la sala cuando el flujo de juego la inicie.
+     */
+    iniciarPartida(codigo) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'esperando') {
+            return { valido: false, mensaje: 'La partida no existe o ya inició.' }
+        }
+
+        const temporizador = this.partidasTemporizadoresExpiracion.get(codigo)
+        if (temporizador) clearTimeout(temporizador)
+        this.partidasTemporizadoresExpiracion.delete(codigo)
+        partida.estado = 'iniciada'
+        this.notificarCambioPartidas()
+
+        return { valido: true }
     }
 
     /*
@@ -109,7 +316,7 @@ export default class PartidaManager {
         }
 
         const cantidadMinima = this.configuracion.salaDeEspera.cantidadMinimaJugadores
-        const cantidadMaxima = this.configuracion.colores.length
+        const cantidadMaxima = this.configuracion.salaDeEspera.cantidadMaximaJugadores
         if (!ValidadorEntradas.esEnteroPositivo(datosPartida.cantidadJugadores) ||
             datosPartida.cantidadJugadores < cantidadMinima ||
             datosPartida.cantidadJugadores > cantidadMaxima) {

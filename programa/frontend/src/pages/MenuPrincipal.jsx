@@ -10,6 +10,7 @@ import unirsePartidaImagen from '../assets/unirse_partida.png'
 import verRankingImagen from '../assets/ver_ranking.png'
 import Modal from '../components/Modal.jsx'
 import CrearPartida from './CrearPartida.jsx'
+import UnirsePartida from './UnirsePartida.jsx'
 import './styles/MenuPrincipal.css'
 
 const BotonMenu = motion.create(Button)
@@ -144,7 +145,7 @@ function MenuPrincipal({ nickname, onSalir }) {
           <Box component="img" className="icono-jugador-menu" src={snakeIcon} alt="" />
           <Typography component="span">{nickname}</Typography>
         </Box>
-        <Typography component="h1" className="titulo-barra-menu">Menu Principal</Typography>
+        <Typography component="h1" className="titulo-barra-menu">Multijugador Snake</Typography>
         <BotonSalir
           className="boton-juego boton-salir"
           variant="outlined"
@@ -184,10 +185,18 @@ function MenuPrincipal({ nickname, onSalir }) {
                   key={opcion.numero}
                   type="button"
                   disableRipple
-                  animate={{ opacity: opcionActivaId && opcionActivaId !== opcion.numero ? 0 : 1 }}
+                  animate={{
+                    opacity: opcionActivaId && opcionActivaId !== opcion.numero ? 0 : 1,
+                    backgroundColor: opcionActivaId === opcion.numero ? '#00000000' : '#0f1210e0',
+                    borderColor: opcionActivaId === opcion.numero ? '#00000000' : '#becdc21f',
+                  }}
                   onClick={(evento) => abrirOpcionConTransicion(evento, opcion.numero)}
                   whileHover={opcionActivaId ? undefined : { backgroundColor: '#161d18' }}
-                  transition={{ opacity: { duration: 0.2 }, backgroundColor: { duration: 0.15 } }}
+                  transition={{
+                    opacity: { duration: 0.2 },
+                    backgroundColor: { duration: 0.18 },
+                    borderColor: { duration: 0.18 },
+                  }}
                 >
                   {opcionActivaId === opcion.numero && estadoTransicion !== 'regresando' ? (
                     <Box className="imagen-menu imagen-menu-reserva" aria-hidden="true" />
@@ -252,6 +261,8 @@ function MenuPrincipal({ nickname, onSalir }) {
                 >
                   {opcionActivaId === '01' ? (
                     <CrearPartida onVolver={iniciarRetornoAlMenu} />
+                  ) : opcionActivaId === '02' ? (
+                    <UnirsePartida nickname={nickname} onVolver={iniciarRetornoAlMenu} />
                   ) : (
                     <Box className="opcion-no-disponible">
                       <Button className="boton-juego volver-opcion" onClick={iniciarRetornoAlMenu}>

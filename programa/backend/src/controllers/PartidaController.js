@@ -1,6 +1,8 @@
 export default class PartidaController {
     nicknameManager
     partidaManager
+    io = null
+    salaListaPartidas = 'partidas-por-iniciar'
 
     /*
      * Entradas: gestores de nickname y de partidas.
@@ -20,6 +22,11 @@ export default class PartidaController {
      * Objetivo: habilitar los eventos de opciones y creación de partida.
      */
     iniciar(io) {
+        this.io = io
+        this.partidaManager.registrarNotificadorCambios(this.publicarCambioListaPartidas.bind(this))
+        this.nicknameManager.registrarLimpiezaDePartidasAlLiberarNickname(
+            this.partidaManager.liberarNicknameDePartidasEnEspera.bind(this.partidaManager),
+        )
         io.on('connection', this.registrarEventos.bind(this))
     }
 
@@ -32,6 +39,11 @@ export default class PartidaController {
     registrarEventos(socket) {
         socket.on('partida:opciones', this.enviarOpcionesCreacion.bind(this, socket))
         socket.on('partida:crear', this.crearPartida.bind(this, socket))
+        socket.on('partida:unirse', this.unirseAPartida.bind(this, socket))
+        socket.on('partida:espera:salir', this.salirDePartidasEnEspera.bind(this, socket))
+        socket.on('partida:sala:salir', this.salirDeSalaEspera.bind(this, socket))
+        socket.on('partida:lista:solicitar', this.suscribirListaPartidas.bind(this, socket))
+        socket.on('partida:lista:dejar', this.desuscribirListaPartidas.bind(this, socket))
     }
 
     /*
@@ -59,11 +71,101 @@ export default class PartidaController {
      */
     crearPartida(socket, datosPartida, acuseRecibo) {
         // Por seguridad, se verifica si ya tiene nickname
-        const nicknameCreador = this.verificarNicknameReservado(socket, acuseRecibo)
-        if (!nicknameCreador) return
+        const nicknameAnfitrion = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nicknameAnfitrion) return
 
-        const respuesta = this.partidaManager.crearPartida(datosPartida, nicknameCreador)
+        const respuesta = this.partidaManager.crearPartida(datosPartida, nicknameAnfitrion)
         this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
+     * Entradas: socket solicitante, código de partida y acuse de Socket.IO.
+     * Salidas: resultado de la solicitud para unirse a la partida.
+     * Restricciones: el socket debe tener un nickname reservado y la partida debe tener cupo.
+     * Objetivo: delegar la unión al PartidaManager y responder al cliente solicitante.
+     */
+    unirseAPartida(socket, codigoPartida, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const respuesta = this.partidaManager.unirseAPartida(codigoPartida, nickname)
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
+     * Entradas: socket solicitante y acuse de respuesta de Socket.IO.
+     * Salidas: retira al nickname de las partidas en espera y confirma la operación.
+     * Restricciones: requiere que el socket conserve un nickname reservado.
+     * Objetivo: liberar el cupo de la sala al salir de esta pantalla sin cerrar la sesión del nickname.
+     */
+    salirDePartidasEnEspera(socket, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const partidasRetiradas = this.partidaManager.liberarNicknameDePartidasEnEspera(nickname)
+        // Respuesta técnica de cantidad de partidas retiradas del nickname. El usuario final nunca ve esta respuesta.
+        this.responder(acuseRecibo, { valido: true, partidasRetiradas })
+    }
+
+    /*
+     * Entradas: socket solicitante, código de partida y acuse de respuesta.
+     * Salidas: resultado de salir de la sala; indica si la partida se eliminó al quedar vacía.
+     * Restricciones: el socket debe tener nickname reservado y pertenecer a la partida en espera.
+     * Objetivo: retirarse de una sala específica sin liberar el nickname del usuario.
+     */
+    salirDeSalaEspera(socket, codigoPartida, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const respuesta = this.partidaManager.salirDePartidaEnEspera(codigoPartida, nickname)
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
+     * Entradas: socket solicitante y acuse de respuesta de Socket.IO.
+     * Salidas: agrega el socket a la sala de actualizaciones y devuelve la lista de partidas actual.
+     * Restricciones: el socket debe tener un nickname reservado.
+     * Objetivo: iniciar la suscripción en tiempo real a las partidas por iniciar.
+     */
+    async suscribirListaPartidas(socket, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        // 'join' une el socket a la sala de la lista de partidas para que reciba
+        // emisiones dirigidas a esa sala (p. ej., io.to(this.salaListaPartidas).emit(...)) cuando 
+        // cambien las partidas.
+        await socket.join(this.salaListaPartidas)
+        this.responder(acuseRecibo, {
+            valido: true,
+            partidas: this.partidaManager.obtenerPartidasEsperando(),
+        })
+    }
+
+    /*
+     * Entradas: socket que deja de consultar las partidas por iniciar.
+     * Salidas: retira el socket de la sala de actualizaciones.
+     * Restricciones: socket debe ser una conexión activa de Socket.IO.
+     * Objetivo: dejar de enviar actualizaciones cuando el usuario sale de la pantalla de partidas.
+     */
+    desuscribirListaPartidas(socket) {
+        socket.leave(this.salaListaPartidas)
+    }
+
+    /*
+     * Entradas: ninguna.
+     * Salidas: emite a los suscriptores la lista actualizada de partidas por iniciar.
+     * Restricciones: io debe haberse asignado en iniciar y PartidaManager debe entregar la lista de partidas actual.
+     * Objetivo: mantener actualizada la lista en el frontend cuando cambia la lista interna de partidas.
+     */
+    publicarCambioListaPartidas() {
+        // Evita fallar si la instancia principal del servidor de Socket.IO aún no fue asignada.
+        if (!this.io) return
+
+        // Envía la lista vigente a todos los clientes suscritos en la sala.
+        this.io.to(this.salaListaPartidas).emit(
+            'partida:lista:actualizada',
+            this.partidaManager.obtenerPartidasEsperando(),
+        )
     }
 
     /*
@@ -78,7 +180,7 @@ export default class PartidaController {
 
         const respuesta = {
             valido: false,
-            mensaje: 'Debes ingresar con un nickname antes de crear una partida.',
+            mensaje: 'Debes ingresar con un nickname antes de utilizar las partidas.',
         }
         this.responder(acuseRecibo, respuesta)
         return null
