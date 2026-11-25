@@ -1,0 +1,330 @@
+.pagina-nickname {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.pagina-nickname::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 44%, #28ff780d, #00000000 42%),
+    linear-gradient(180deg, #0709082e, #0709088c);
+  content: '';
+  pointer-events: none;
+}
+
+.contenido-pagina-nickname {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+}
+
+.barra-nickname,
+.pie-nickname {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100% - 64px, 1320px);
+  margin-inline: auto;
+}
+
+.barra-nickname {
+  min-height: 88px;
+  border-bottom: 1px solid var(--borde-sutil);
+}
+
+.marca-juego {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--texto-principal);
+  text-decoration: none;
+}
+
+.marca-icono {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--verde-borde);
+  border-radius: 10px;
+  background: var(--verde-sutil);
+  color: var(--verde-acento);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.marca-texto {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+}
+
+.marca-texto span {
+  color: var(--texto-tenue);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+}
+
+.estado-servidor {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--texto-secundario);
+  font-size: 12px;
+}
+
+.punto-estado,
+.punto-mensaje {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #929b94;
+}
+
+.estado-servidor.conectado {
+  color: var(--verde-acento);
+}
+
+.estado-servidor.conectado .punto-estado,
+.mensaje-nickname.estado-disponible .punto-mensaje {
+  background: var(--verde-acento);
+}
+
+.estado-servidor.desconectado {
+  color: var(--rojo-suave);
+}
+
+.estado-servidor.desconectado .punto-estado,
+.mensaje-nickname.estado-ocupado .punto-mensaje,
+.mensaje-nickname.estado-sin-conexion .punto-mensaje {
+  background: var(--rojo-suave);
+}
+
+.contenido-nickname {
+  width: min(100% - 40px, 440px);
+  margin: auto;
+  padding-block: 72px;
+}
+
+.etiqueta-seccion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--verde-acento);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.2em;
+}
+
+.etiqueta-seccion span {
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--verde-acento);
+  box-shadow: 0 0 14px var(--verde-acento);
+}
+
+.contenido-nickname h1 {
+  margin: 22px 0 10px;
+  color: var(--texto-principal);
+  font-size: clamp(34px, 7vw, 48px);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+  text-align: center;
+}
+
+.descripcion-nickname {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.formulario-nickname {
+  margin-top: 40px;
+}
+
+.campo-nickname .MuiOutlinedInput-root {
+  min-height: 58px;
+  border-radius: 12px;
+  background: #0e110f;
+  color: var(--texto-principal);
+}
+
+.campo-nickname .MuiOutlinedInput-notchedOutline {
+  border-color: var(--borde-sutil);
+}
+
+.campo-nickname .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: var(--texto-secundario);
+}
+
+.campo-nickname .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline,
+.campo-nickname.campo-disponible .MuiOutlinedInput-notchedOutline {
+  border-color: var(--verde-borde-fuerte);
+  border-width: 1px;
+}
+
+.campo-nickname.campo-ocupado .MuiOutlinedInput-notchedOutline {
+  border-color: #ff7777;
+}
+
+.campo-nickname .MuiInputLabel-root {
+  color: var(--texto-tenue);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.campo-nickname .MuiInputLabel-root.Mui-focused {
+  color: var(--verde-acento);
+}
+
+.campo-nickname input {
+  font-size: 15px;
+}
+
+.campo-nickname input::placeholder {
+  color: #626a64;
+  opacity: 1;
+}
+
+.icono-disponible,
+.icono-ocupado {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.icono-disponible {
+  color: var(--verde-acento);
+}
+
+.icono-ocupado {
+  color: var(--rojo-suave);
+}
+
+.indicador-carga {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  border: 2px solid #ffffff26;
+  border-top-color: var(--verde-acento);
+  border-radius: 50%;
+}
+
+.mensaje-nickname {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-secundario);
+  font-size: 12px;
+}
+
+.mensaje-nickname .punto-mensaje {
+  width: 6px;
+  height: 6px;
+  background: var(--texto-tenue);
+}
+
+.boton-ingresar {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+  border: 1px solid #00000000;
+  border-radius: 11px;
+  background: var(--verde-acento);
+  color: #061009;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  text-transform: none !important;
+}
+
+.boton-ingresar:not(:disabled):hover {
+  background: #70ff9a;
+}
+
+.boton-ingresar:disabled {
+  border-color: var(--borde-sutil);
+  background: #202522;
+  color: #717973;
+  cursor: not-allowed;
+}
+
+.boton-ingresar .MuiSvgIcon-root {
+  font-size: 18px;
+}
+
+.nota-nickname {
+  margin: 16px 0 0;
+  color: var(--texto-tenue);
+  font-size: 11px;
+  text-align: center;
+}
+
+.pie-nickname {
+  display: block;
+  padding-block: 20px 24px;
+  border-top: 1px solid var(--borde-sutil);
+  text-align: center;
+}
+
+.equipo-etiqueta {
+  margin: 0 0 10px;
+  color: var(--texto-tenue);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+
+.nombres-estudiantes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  color: var(--texto-secundario);
+  font-size: 11px;
+}
+
+@media (max-width: 540px) {
+  .barra-nickname,
+  .pie-nickname {
+    width: calc(100% - 36px);
+  }
+
+  .barra-nickname {
+    min-height: 72px;
+  }
+
+  .estado-servidor {
+    font-size: 11px;
+  }
+
+  .contenido-nickname {
+    padding-block: 52px;
+  }
+
+  .nombres-estudiantes {
+    flex-direction: column;
+    gap: 6px;
+  }
+}

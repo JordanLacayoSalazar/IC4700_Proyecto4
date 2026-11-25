@@ -1,5 +1,28 @@
 # services/
 
-Se encarga de coordinar las operaciones de la aplicación, usando las clases y funcionalidades definidas en otras carpetas (p. ej: game, models, etc.) para ejecutar la lógica.
+Se encarga de coordinar las operaciones de la aplicación. Los archivos contienen clases de un objetivo específico y usan las clases y funcionalidades definidas en otras carpetas (p. ej: game, models, etc.) para ejecutar la lógica.
 
 Aquí se crea la respuesta que se enviará al frontend mediante los controladores (carpeta controllers).
+
+## ConfigManager
+
+El servidor carga y valida `config.json` al arrancar mediante la clase `ConfigManager`. Si el archivo no existe, no es JSON válido o contiene valores inválidos, el servidor muestra un error y no inicia.
+
+| Propiedad | Uso  |
+| --- | --- |
+| `nickname.longitudMinima`, `nickname.longitudMaxima` | Límites de longitud para el nickname (relacionado con RF-02 y RF-23). |
+| `salaDeEspera.tiempoExpiracionSegundos` | Tiempo antes de cancelar una sala de espera sin iniciar (relacionado con RF-06). |
+| `salaDeEspera.cantidadMinimaJugadores` | Mínimo de participantes para crear una partida (relacionado con RF-04). |
+| `salaDeEspera.longitudCodigoPartida` | Longitud del código de identificación de partida (relacionado con RF-05). |
+| `juego.movimientosPorSegundo` | Número de movimientos que avanza la serpiente por segundo. Es su velocidad. (relacionado con RF-13). |
+| `juego.cuentaRegresivaSegundos` | Cuenta regresiva antes de jugar (relacionado con RF-12). |
+| `juego.penalizacionColisionLargoSerpiente` | Unidades de tamaño que una serpiente pierde por colisión (relacionado con RF-15). |
+| `juego.longitudInicialSerpiente` | Longitud inicial de cada serpiente (relacionado con RF-11). |
+| `juego.celdasPorJugador` | Factor para calcular el tamaño del tablero (relacionado con RF-10). |
+| `juego.veneno.*` | Intervalo, límite, inmovilización y reducción por veneno (relacionado con RF-16). |
+| `colores` | Paleta disponible para las serpientes (relacionado con RF-08). |
+| `tematicas` | Temáticas permitidas. `estandar` es requerido. `fruitMix` es adicional (relacionado con RF-33). |
+
+## NicknameManager
+
+Valida, consulta, reserva y libera nicknames usando identificadores de socket. Mantiene las reservas en memoria. `NicknameController` se encarga de conectar los eventos (mensajes con nombre) con el servicio.

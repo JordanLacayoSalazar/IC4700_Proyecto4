@@ -3,7 +3,7 @@
 ### Proyecto #4: Multijugador Snake
  
 Estudiantes:
-- **Jordan Javier Lacayo salaDeEsperazar**
+- **Jordan Javier Lacayo Salazar**
 - **Jeremy Alexander Montero Abarca**
 - **David Fernández Torres**
 

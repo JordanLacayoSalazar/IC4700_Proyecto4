@@ -1,0 +1,117 @@
+.pagina-menu {
+  min-height: 100svh;
+  padding-inline: max(24px, calc((100vw - 1050px) / 2));
+}
+
+.barra-menu {
+  display: flex;
+  min-height: 88px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--borde-sutil);
+}
+
+.usuario-menu {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--texto-secundario);
+  font-size: 13px;
+}
+
+.usuario-menu span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--verde-acento);
+  box-shadow: 0 0 12px #43ff7e73;
+}
+
+.contenido-menu {
+  width: min(100%, 680px);
+  margin: clamp(70px, 14vh, 150px) auto 80px;
+}
+
+.etiqueta-menu {
+  color: var(--verde-acento);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.2em;
+}
+
+.contenido-menu h1 {
+  margin: 14px 0 8px;
+  color: var(--texto-principal);
+  font-size: clamp(36px, 7vw, 52px);
+  font-weight: 650;
+  letter-spacing: -0.055em;
+}
+
+.descripcion-menu {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 14px;
+}
+
+.opciones-menu {
+  display: grid;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.tarjeta-menu {
+  display: grid;
+  min-height: 92px;
+  grid-template-columns: 42px 1fr 24px;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 1px solid var(--borde-sutil);
+  border-radius: 13px;
+  background: #0f1210e0;
+}
+
+.tarjeta-menu:hover {
+  border-color: var(--verde-borde-fuerte);
+  background: #161d18f0;
+}
+
+.numero-menu {
+  color: var(--verde-acento);
+  font-family: var(--fuente-mono);
+  font-size: 12px;
+}
+
+.tarjeta-menu h2 {
+  margin: 0 0 5px;
+  color: var(--texto-principal);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.tarjeta-menu p {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 12px;
+}
+
+.flecha-menu {
+  color: #78817a;
+  font-size: 17px;
+}
+
+@media (max-width: 540px) {
+  .barra-menu {
+    min-height: 72px;
+  }
+
+  .contenido-menu {
+    margin-top: 70px;
+  }
+
+  .tarjeta-menu {
+    grid-template-columns: 30px 1fr 18px;
+    gap: 12px;
+    padding-inline: 15px;
+  }
+}
