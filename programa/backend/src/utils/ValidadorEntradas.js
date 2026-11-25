@@ -24,4 +24,16 @@ export default class ValidadorEntradas {
     static esEnteroPositivo(valor) {
         return Number.isInteger(valor) && valor > 0
     }
+
+    /*
+     * Entradas: valor numérico que se desea comprobar.
+     * Salidas: true si el número tiene como máximo un decimal; false en caso contrario.
+     * Restricciones: valor debe ser un número finito de JavaScript.
+     * Objetivo: validar duraciones expresadas en incrementos de una décima de minuto.
+     */
+    static esNumeroConMaximoUnDecimal(valor) {
+        return typeof valor === 'number' &&
+            Number.isFinite(valor) &&
+            Number.isInteger(valor * 10)
+    }
 }

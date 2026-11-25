@@ -26,6 +26,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Tarrget 3D';
+  src: url('./fonts/Tarrget3DItalic.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   font-family: 'Pixel Emulator', 'Segoe UI', sans-serif;
   color: #e9eee9;
@@ -82,6 +90,29 @@ button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--verde-acento);
   outline-offset: 3px;
+}
+
+.boton-juego.MuiButton-root {
+  min-height: 44px;
+  border-radius: 11px;
+  font-family: 'Pixel Emulator', sans-serif;
+  text-transform: none;
+  transition:
+    background-color 100ms ease,
+    border-color 100ms ease,
+    color 100ms ease,
+    box-shadow 150ms ease,
+    translate 150ms ease;
+}
+
+.boton-juego.MuiButton-root:not(.Mui-disabled):hover {
+  translate: 0 -1px;
+  box-shadow: 0 10px 18px -8px #0ed145a6;
+}
+
+.boton-juego.MuiButton-root.Mui-disabled {
+  translate: none;
+  box-shadow: none;
 }
 
 ::selection {

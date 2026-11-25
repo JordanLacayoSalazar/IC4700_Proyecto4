@@ -173,6 +173,17 @@
   font-size: 15px;
 }
 
+.campo-nickname input:-webkit-autofill,
+.campo-nickname input:-webkit-autofill:hover,
+.campo-nickname input:-webkit-autofill:focus,
+.campo-nickname input:autofill {
+  -webkit-box-shadow: 0 0 0 1000px #0e110f inset;
+  box-shadow: 0 0 0 1000px #0e110f inset;
+  -webkit-text-fill-color: var(--texto-principal);
+  caret-color: var(--texto-principal);
+  transition: background-color 9999s ease-out 0s;
+}
+
 .campo-nickname input::placeholder {
   color: #626a64;
   opacity: 1;

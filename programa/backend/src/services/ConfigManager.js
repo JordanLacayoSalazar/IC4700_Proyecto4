@@ -32,7 +32,7 @@ export default class ConfigManager {
 
         this.verificarSeccionesRequeridas(configuracion)
         this.verificarObjetosPrincipales(configuracion)
-        this.verificarNickname(configuracion.nickname)
+        this.verificarNicknameDisponible(configuracion.nickname)
         this.verificarSalaDeEspera(configuracion.salaDeEspera)
         this.verificarNumerosJuego(configuracion.juego)
         this.verificarColores(configuracion.colores)
@@ -75,7 +75,7 @@ export default class ConfigManager {
      * Restricciones: el objeto debe contener longitudMinima y longitudMaxima.
      * Objetivo: validar los límites permitidos para el nickname.
      */
-    static verificarNickname(nickname) {
+    static verificarNicknameDisponible(nickname) {
         this.verificarEnteroPositivo(nickname.longitudMinima, 'nickname.longitudMinima')
         this.verificarEnteroPositivo(nickname.longitudMaxima, 'nickname.longitudMaxima')
         if (nickname.longitudMinima > nickname.longitudMaxima) {
@@ -185,7 +185,7 @@ export default class ConfigManager {
 
     /*
      * Entradas: ruta opcional al archivo JSON de la configuración. Si se omite, se usa
-     *           src/config/config.json.
+     *           src/config.json.
      * Salidas: Objeto de configuración validado y congelado recursivamente.
      * Restricciones: El archivo debe existir, estar codificado en UTF-8 y contener JSON que
      *                cumpla la estructura validada por validarJSON.

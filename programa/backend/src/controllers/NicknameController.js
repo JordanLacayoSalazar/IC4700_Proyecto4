@@ -5,7 +5,7 @@ export default class NicknameController {
      * Entradas: instancia del servicio NicknameManager.
      * Salidas: crea el controlador asociado al servicio.
      * Restricciones: el servicio debe implementar consulta, reserva y liberación de nicknames.
-     * Objetivo: conectar los eventos Socket.IO con las operaciones del servicio.
+     * Objetivo: almacenar la instancia de NicknameManager para su uso en el controlador.
      */
     constructor(nicknameManager) {
         this.nicknameManager = nicknameManager
@@ -28,7 +28,7 @@ export default class NicknameController {
      * Objetivo: establecer los puntos de entrada de nickname:verificar y nickname:reservar.
      */
     registrarEventos(socket) {
-        socket.on('nickname:verificar', this.verificarNickname.bind(this, socket))
+        socket.on('nickname:verificar', this.verificarNicknameDisponible.bind(this, socket))
         socket.on('nickname:reservar', this.reservarNickname.bind(this, socket))
         socket.on('nickname:liberar', this.liberarNickname.bind(this, socket))
         socket.on('disconnect', this.desconectarSocket.bind(this, socket))
@@ -40,7 +40,7 @@ export default class NicknameController {
      * Restricciones: el cliente usa el acuse para recibir la respuesta y resolver su solicitud.
      * Objetivo: atender el evento nickname:verificar dentro de la capa controlador.
      */
-    verificarNickname(socket, nickname, acuseRecibo) {
+    verificarNicknameDisponible(socket, nickname, acuseRecibo) {
         const respuesta = this.nicknameManager.verificarDisponibilidad(socket.id, nickname)
         this.responder(acuseRecibo, respuesta)
     }

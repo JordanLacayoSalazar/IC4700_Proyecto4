@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import { Box } from '@mui/material'
 import IngresoNickname from './pages/IngresoNickname.jsx'
 import MenuPrincipal from './pages/MenuPrincipal.jsx'
+import { SocketProvider } from './socket/SocketProvider.jsx'
 
 /*
  * Entradas: ninguna.
@@ -14,17 +15,19 @@ function App() {
   const [nicknameActivo, setNicknameActivo] = useState('')
 
   return (
-    <Box className="app-shell">
-      <Box
-        className={`fondo-compartido fondo-cuadriculado ${nicknameActivo ? 'fondo-menu-suave' : ''}`}
-        aria-hidden="true"
-      />
-      <AnimatePresence mode="wait" initial={false}>
-        {nicknameActivo
-          ? <MenuPrincipal key="menu" nickname={nicknameActivo} onSalir={() => setNicknameActivo('')} />
-          : <IngresoNickname key="ingreso" onIngresar={setNicknameActivo} />}
-      </AnimatePresence>
-    </Box>
+    <SocketProvider>
+      <Box className="app-shell">
+        <Box
+          className={`fondo-compartido fondo-cuadriculado ${nicknameActivo ? 'fondo-menu-suave' : ''}`}
+          aria-hidden="true"
+        />
+        <AnimatePresence mode="wait" initial={false}>
+          {nicknameActivo
+            ? <MenuPrincipal key="menu" nickname={nicknameActivo} onSalir={() => setNicknameActivo('')} />
+            : <IngresoNickname key="ingreso" onIngresar={setNicknameActivo} />}
+        </AnimatePresence>
+      </Box>
+    </SocketProvider>
   )
 }
 

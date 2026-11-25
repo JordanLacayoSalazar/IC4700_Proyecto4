@@ -1,0 +1,187 @@
+.crear-partida {
+  display: flex;
+  width: min(100%, 620px);
+  max-height: 100%;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  margin: auto;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid var(--verde-borde);
+  border-radius: 14px;
+  background: #0e110fdc;
+  color: var(--texto-principal);
+  backdrop-filter: blur(5px);
+}
+
+.crear-partida .MuiTypography-root,
+.crear-partida .MuiButton-root,
+.crear-partida .MuiInputBase-root,
+.crear-partida .MuiInputLabel-root,
+.crear-partida .MuiFormControlLabel-label,
+.crear-partida .MuiFormHelperText-root {
+  font-family: 'Pixel Emulator', sans-serif;
+}
+
+.encabezado-creacion {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.encabezado-creacion h2,
+.resultado-creacion h2 {
+  margin: 0;
+  color: var(--texto-principal);
+  font-size: clamp(18px, 3vw, 24px);
+}
+
+.encabezado-creacion p,
+.detalle-creacion,
+.mensaje-copia {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.volver-creacion.MuiButton-root {
+  align-self: flex-start;
+  padding-left: 0;
+  color: var(--verde-acento);
+}
+
+.campo-creacion .MuiInputLabel-root,
+.campo-creacion .MuiInputBase-root,
+.campo-creacion .MuiFormControlLabel-label,
+.campo-creacion .MuiFormHelperText-root,
+.etiqueta-campo {
+  color: var(--texto-principal);
+  font-size: 11px;
+}
+
+.campo-creacion .MuiInputLabel-root.Mui-focused {
+  color: var(--verde-acento) !important;
+}
+
+.campo-creacion .MuiOutlinedInput-notchedOutline {
+  border-color: var(--borde-sutil);
+}
+
+.campo-creacion .Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--verde-acento) !important;
+}
+
+.campo-creacion .MuiRadio-root {
+  color: var(--texto-secundario);
+}
+
+.campo-creacion .MuiRadio-root.Mui-checked {
+  color: var(--verde-acento);
+}
+
+.campo-creacion .MuiFormHelperText-root {
+  color: var(--texto-secundario);
+}
+
+.campo-creacion .MuiFormHelperText-root.Mui-error {
+  color: var(--rojo-suave);
+}
+
+.tipo-juego-creacion {
+  align-items: center;
+  text-align: center;
+}
+
+.tipo-juego-creacion .MuiRadioGroup-root {
+  justify-content: center;
+}
+
+.campo-creacion .MuiInputAdornment-root .MuiIconButton-root {
+  padding: 3px;
+  color: var(--verde-acento);
+}
+
+.campo-creacion .flechas-input {
+  gap: 2px;
+  margin-left: 4px;
+}
+
+.campo-creacion .MuiInputAdornment-root .MuiIconButton-root:hover {
+  background-color: #0ed14526;
+}
+
+.campo-creacion .MuiInputAdornment-root .MuiSvgIcon-root {
+  font-size: 22px;
+}
+
+.campo-creacion input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.campo-creacion input[type='number']::-webkit-inner-spin-button,
+.campo-creacion input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.alerta-creacion {
+  font-size: 11px;
+}
+
+.boton-crear-partida.MuiButton-root,
+.acciones-creacion .MuiButton-root {
+  min-height: 44px;
+  border: 1px solid var(--verde-borde-fuerte);
+  background-color: #4bfa8314;
+  color: var(--texto-principal);
+  font-size: 11px;
+  text-transform: none;
+}
+
+.boton-crear-partida.MuiButton-root:hover,
+.acciones-creacion .MuiButton-contained:hover {
+  background-color: var(--verde-acento);
+  color: #061009;
+}
+
+.estado-creacion {
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+}
+
+.resultado-creacion {
+  align-items: center;
+  text-align: center;
+}
+
+.etiqueta-creacion {
+  margin: 0;
+  color: var(--verde-acento);
+  font-size: 11px;
+}
+
+.codigo-partida {
+  margin: 5px 0;
+  color: var(--verde-acento);
+  font-size: clamp(30px, 8vw, 52px);
+  letter-spacing: 0.12em;
+}
+
+.acciones-creacion {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+@media (max-height: 650px) {
+  .crear-partida {
+    gap: 9px;
+    padding-block: 12px;
+  }
+}

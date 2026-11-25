@@ -4,6 +4,7 @@ import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, InputAdornment, TextField, Typography } from '@mui/material'
 import { motion } from 'motion/react'
+import { useSocket } from '../socket/SocketProvider.jsx'
 import NicknameApi from '../api/NicknameApi.js'
 import './styles/IngresoNickname.css'
 
@@ -19,47 +20,20 @@ const PantallaAnimada = motion.create(Box)
  */
 function IngresoNickname({ onIngresar }) {
   const [nickname, setNickname] = useState('')
-  const [conectado, setConectado] = useState(NicknameApi.estaConectado())
+  const { conectado } = useSocket()
   const [estado, setEstado] = useState('vacio')
   const [mensaje, setMensaje] = useState('Escribe un nickname para comprobar si está disponible.')
   const [reservando, setReservando] = useState(false)
   const [nicknameVerificado, setNicknameVerificado] = useState('')
 
   useEffect(() => {
-    function onConectar() {
-      setConectado(true)
-    }
+    if (conectado) return
 
-    function onDesconectar() {
-      setConectado(false)
-      setReservando(false)
-      setEstado('sin-conexion')
-      setMensaje('Se perdió la conexión con el servidor. Reconectando…')
-      setNicknameVerificado('')
-    }
-
-    function onErrorDeConexion() {
-      setConectado(false)
-      setEstado('sin-conexion')
-      setMensaje('No se pudo conectar con el servidor.')
-      setNicknameVerificado('')
-    }
-
-    NicknameApi.encenderListeners({
-      onConectar,
-      onDesconectar,
-      onError: onErrorDeConexion,
-    })
-
-    // El socket pudo conectarse antes de registrar estos escuchadores.
-    if (NicknameApi.estaConectado()) {
-      onConectar()
-    }
-
-    // React ejecuta esta limpieza al salir y el API retira los eventos del socket.
-    return () => NicknameApi.apagarListeners()
-  }, [])
-
+    setReservando(false)
+    setEstado('sin-conexion')
+    setMensaje('Se perdió la conexión con el servidor. Reconectando…')
+    setNicknameVerificado('')
+  }, [conectado])
 
   useEffect(() => {
     const nicknameEscrito = nickname.trim()
@@ -219,12 +193,11 @@ function IngresoNickname({ onIngresar }) {
             </Box>
 
             <BotonAnimado
-              className={`boton-ingresar ${puedeIngresar ? 'boton-activo' : ''}`}
+              className={`boton-juego boton-ingresar ${puedeIngresar ? 'boton-activo' : ''}`}
               variant="contained"
               type="submit" disabled={!puedeIngresar}
               whileHover={puedeIngresar
                 ? {
-                  y: -3,
                   backgroundColor: '#0ed145',
                   borderColor: '#4bfa839e',
                   color: '#061009',
@@ -232,7 +205,6 @@ function IngresoNickname({ onIngresar }) {
                 }
                 : undefined}
               transition={{
-                y: { type: 'spring', stiffness: 420, damping: 22 },
                 backgroundColor: { duration: 0.1 },
                 borderColor: { duration: 0.1 },
                 color: { duration: 0.1 },

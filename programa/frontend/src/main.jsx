@@ -5,11 +5,11 @@
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import NicknameApi from './api/NicknameApi.js'
+import SocketClient from './socket/SocketClient.js'
 import './index.css'
 import App from './App.jsx'
 
-NicknameApi.conectar()
+SocketClient.conectar()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

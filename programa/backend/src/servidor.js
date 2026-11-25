@@ -5,6 +5,8 @@ import { Server as ServidorSocket } from 'socket.io'
 import ConfigManager from './services/ConfigManager.js'
 import NicknameManager from './services/NicknameManager.js'
 import NicknameController from './controllers/NicknameController.js'
+import PartidaManager from './services/PartidaManager.js'
+import PartidaController from './controllers/PartidaController.js'
 
 class Servidor {
     app
@@ -14,6 +16,8 @@ class Servidor {
     io
     nicknameManager
     nicknameController
+    partidaManager
+    partidaController
     puerto
     direccionPublica
 
@@ -29,6 +33,7 @@ class Servidor {
         this.crearServidorHttp()
         this.configurarSocket()
         this.configurarControladorNickname()
+        this.configurarControladorPartidas()
         this.iniciarEscucha()
     }
 
@@ -98,6 +103,18 @@ class Servidor {
         this.nicknameManager = new NicknameManager(this.configuracion.nickname)
         this.nicknameController = new NicknameController(this.nicknameManager)
         this.nicknameController.iniciar(this.io)
+    }
+
+    /*
+     * Entradas: configuración cargada, gestor de nicknames y Socket.IO previamente configurados.
+     * Salidas: crea PartidaManager en memoria y registra PartidaController.
+     * Restricciones: debe ejecutarse después de cargar configuración, crear Socket.IO y NicknameManager.
+     * Objetivo: habilitar la consulta de opciones y la creación de partidas.
+     */
+    configurarControladorPartidas() {
+        this.partidaManager = new PartidaManager(this.configuracion)
+        this.partidaController = new PartidaController(this.nicknameManager, this.partidaManager)
+        this.partidaController.iniciar(this.io)
     }
 
     /*

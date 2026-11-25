@@ -76,6 +76,16 @@ export default class NicknameManager {
     }
 
     /*
+     * Entradas: ID del socket cuya reserva se consulta.
+     * Salidas: nickname normalizado del socket o undefined si no tiene uno.
+     * Restricciones: el socketId debe ser el identificador asignado por Socket.IO.
+     * Objetivo: permitir a otros controladores identificar al cliente sin exponer el mapa interno.
+     */
+    obtenerNickname(socketId) {
+        return this.nicknamePorSocketId.get(socketId)
+    }
+
+    /*
      * Entradas: socket que se desconectó o que está reemplazando su nickname.
      * Salidas: libera su reserva si tenía una. No devuelve valor.
      * Restricciones: solo elimina el nickname si aún pertenece a este socket.
