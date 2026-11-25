@@ -82,8 +82,10 @@ export default class NicknameManager {
      * Objetivo: evitar que nicknames de conexiones cerradas permanezcan ocupados.
      */
     liberarNickname(socketId) {
+        const nicknameNormalizado = this.nicknamePorSocketId.get(socketId)
+
         // Si el socket no tiene un nickname registrado, no hay ninguna reserva que liberar.
-        if (this.nicknamePorSocketId.get(socketId) === undefined) {
+        if (nicknameNormalizado === undefined) {
             return false
         }
 

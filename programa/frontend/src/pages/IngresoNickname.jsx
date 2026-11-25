@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward'
+import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, InputAdornment, TextField, Typography } from '@mui/material'
@@ -7,7 +7,9 @@ import { motion } from 'motion/react'
 import NicknameApi from '../api/NicknameApi.js'
 import './styles/IngresoNickname.css'
 
-const CajaAnimada = motion(Box)
+const CajaAnimada = motion.create(Box)
+const BotonAnimado = motion.create(Button)
+const PantallaAnimada = motion.create(Box)
 
 /*
  * Entradas: propiedad onIngresar, función que recibe el nickname reservado.
@@ -21,6 +23,7 @@ function IngresoNickname({ onIngresar }) {
   const [estado, setEstado] = useState('vacio')
   const [mensaje, setMensaje] = useState('Escribe un nickname para comprobar si está disponible.')
   const [reservando, setReservando] = useState(false)
+  const [nicknameVerificado, setNicknameVerificado] = useState('')
 
   useEffect(() => {
     function onConectar() {
@@ -32,12 +35,14 @@ function IngresoNickname({ onIngresar }) {
       setReservando(false)
       setEstado('sin-conexion')
       setMensaje('Se perdió la conexión con el servidor. Reconectando…')
+      setNicknameVerificado('')
     }
 
     function onErrorDeConexion() {
       setConectado(false)
       setEstado('sin-conexion')
       setMensaje('No se pudo conectar con el servidor.')
+      setNicknameVerificado('')
     }
 
     NicknameApi.encenderListeners({
@@ -58,27 +63,14 @@ function IngresoNickname({ onIngresar }) {
 
   useEffect(() => {
     const nicknameEscrito = nickname.trim()
-    if (!nicknameEscrito) {
-      setEstado('vacio')
-      setMensaje(conectado
-        ? 'Escribe un nickname para comprobar si está disponible.'
-        : 'Conectando con el servidor…')
-      return undefined
-    }
+    if (!nicknameEscrito || !conectado) return undefined
 
-    if (!conectado) {
-      setEstado('sin-conexion')
-      setMensaje('Espera a que se conecte el servidor para verificar el nickname.')
-      return undefined
-    }
-
-    setEstado('verificando')
-    setMensaje('Verificando disponibilidad…')
     let solicitudActiva = true
 
     const temporizador = window.setTimeout(() => {
       NicknameApi.verificarDisponibilidad(nicknameEscrito).then((respuesta) => {
         if (!solicitudActiva) return
+        setNicknameVerificado(nicknameEscrito)
 
         if (respuesta && respuesta.valido && respuesta.disponible) {
           setEstado('disponible')
@@ -124,39 +116,72 @@ function IngresoNickname({ onIngresar }) {
     })
   }
 
-  const puedeIngresar = estado === 'disponible' && conectado && !reservando
+  const nicknameEscrito = nickname.trim()
+
+  let estadoVisible
+  let mensajeVisible
+  if (!nicknameEscrito) {
+    estadoVisible = 'vacio'
+    mensajeVisible = conectado
+      ? 'Escribe un nickname para comprobar si está disponible.'
+      : 'Conectando con el servidor…'
+  } else if (!conectado) {
+    estadoVisible = 'sin-conexion'
+    mensajeVisible = 'Espera a que se conecte el servidor para verificar el nickname.'
+  } else if (nicknameVerificado !== nicknameEscrito) {
+    estadoVisible = 'verificando'
+    mensajeVisible = 'Verificando disponibilidad…'
+  } else {
+    estadoVisible = estado
+    mensajeVisible = mensaje
+  }
+
+  const puedeIngresar = estadoVisible === 'disponible' && conectado && !reservando
+
 
   return (
-    <Box component="main" className="pagina-nickname fondo-cuadriculado">
+    <PantallaAnimada
+      component="main"
+      className="pagina-nickname"
+      initial={{ opacity: 1, scale: 1 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.82 }}
+      transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
+    >
       <CajaAnimada
         className="contenido-pagina-nickname"
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
       >
-        <Box component="header" className="barra-nickname">
-          <Box className={`estado-servidor ${conectado ? 'conectado' : 'desconectado'}`}>
-            <Box component="span" className="punto-estado" />
-            {conectado ? 'Servidor conectado' : 'Conectando'}
-          </Box>
+        <Box className="etiqueta-proyecto">Proyecto 4</Box>
+        <Box className={`estado-servidor ${conectado ? 'conectado' : 'desconectado'}`}>
+          <Box component="span" className="punto-estado" />
+          {conectado ? 'Servidor conectado' : 'El servidor está apagado.'}
         </Box>
 
-        <Box component="section" className="contenido-nickname" aria-labelledby="titulo-nickname">
-          <Box className="etiqueta-seccion"><Box component="span" /> ACCESO DE JUGADOR</Box>
-          <Typography component="h1" id="titulo-nickname" className="titulo-nickname">Multijugador Snake</Typography>
-          <Typography component="p" className="descripcion-nickname">
-            Elige un nickname único para entrar a la arena.
+        <Box component="section" className="contenido-nickname">
+          <Box className="titulo-institucion">INSTITUTO TECNOLÓGICO DE COSTA RICA</Box>
+          <Box className="titulo-curso">IC4700 - LENGUAJES DE PROGRAMACIÓN</Box>
+          <Typography component="h1" className="titulo-juego">
+            Multijugador
+            <Box component="span" className="titulo-juego-linea">Snake</Box>
           </Typography>
+          <Box className="nombres-estudiantes">
+            <Box component="span">Jordan Javier Lacayo Salazar</Box>
+            <Box component="span">Jeremy Alexander Montero Abarca</Box>
+            <Box component="span">David Fernández Torres</Box>
+          </Box>
 
           <Box component="form" className="formulario-nickname" onSubmit={ingresarAlMenu}>
             <TextField
-              className={`campo-nickname ${estado === 'disponible' ? 'campo-disponible' : ''} ${estado === 'ocupado' ? 'campo-ocupado' : ''}`}
+              className={`campo-nickname ${estadoVisible === 'disponible' ? 'campo-disponible' : ''} ${estadoVisible === 'ocupado' ? 'campo-ocupado' : ''}`}
               label="NICKNAME"
               variant="outlined"
               name="nickname"
               type="text"
               autoComplete="nickname"
-              placeholder="Escribe tu nickname"
+              placeholder="Escribe tu nickname único"
               value={nickname}
               onChange={(evento) => setNickname(evento.target.value)}
               slotProps={{
@@ -164,9 +189,9 @@ function IngresoNickname({ onIngresar }) {
                 input: {
                   endAdornment: (
                     <InputAdornment position="end">
-                      {estado === 'disponible' && <CheckIcon className="icono-disponible" aria-label="Disponible" />}
-                      {estado === 'ocupado' && <CloseIcon className="icono-ocupado" aria-label="No disponible" />}
-                      {estado === 'verificando' && (
+                      {estadoVisible === 'disponible' && <CheckIcon className="icono-disponible" aria-label="Disponible" />}
+                      {estadoVisible === 'ocupado' && <CloseIcon className="icono-ocupado" aria-label="No disponible" />}
+                      {estadoVisible === 'verificando' && (
                         <CajaAnimada
                           className="indicador-carga"
                           aria-label="Verificando"
@@ -185,32 +210,42 @@ function IngresoNickname({ onIngresar }) {
 
             <Box
               id="mensaje-nickname"
-              className={`mensaje-nickname estado-${estado}`}
+              className={`mensaje-nickname estado-${estadoVisible}`}
               role="status"
               aria-live="polite"
             >
               <Box component="span" className="punto-mensaje" />
-              {mensaje}
+              {mensajeVisible}
             </Box>
 
-            <Button className="boton-ingresar" type="submit" disabled={!puedeIngresar} endIcon={!reservando && <ArrowForwardIcon aria-hidden="true" />}>
+            <BotonAnimado
+              className={`boton-ingresar ${puedeIngresar ? 'boton-activo' : ''}`}
+              variant="contained"
+              type="submit" disabled={!puedeIngresar}
+              whileHover={puedeIngresar
+                ? {
+                  y: -3,
+                  backgroundColor: '#0ed145',
+                  borderColor: '#4bfa839e',
+                  color: '#061009',
+                  boxShadow: '0 10px 18px -8px #0ed145cc',
+                }
+                : undefined}
+              transition={{
+                y: { type: 'spring', stiffness: 420, damping: 22 },
+                backgroundColor: { duration: 0.1 },
+                borderColor: { duration: 0.1 },
+                color: { duration: 0.1 },
+                boxShadow: { duration: 0.25 },
+              }}
+              endIcon={!reservando && <DoubleArrowIcon aria-hidden="true" />}
+            >
               {reservando ? 'Ingresando…' : 'Ingresar al menú'}
-            </Button>
-          </Box>
-
-          <Typography component="p" className="nota-nickname">Tu nickname debe estar disponible para continuar.</Typography>
-        </Box>
-
-        <Box component="footer" className="pie-nickname">
-          <Typography component="p" className="equipo-etiqueta">Integrantes:</Typography>
-          <Box className="nombres-estudiantes">
-            <Box component="span">Jordan Javier Lacayo Salazar</Box>
-            <Box component="span">Jeremy Alexander Montero Abarca</Box>
-            <Box component="span">David Fernández Torres</Box>
+            </BotonAnimado>
           </Box>
         </Box>
       </CajaAnimada>
-    </Box>
+    </PantallaAnimada>
   )
 }
 

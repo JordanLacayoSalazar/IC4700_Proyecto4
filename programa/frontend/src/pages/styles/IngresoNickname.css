@@ -1,19 +1,10 @@
 .pagina-nickname {
   position: relative;
+  z-index: 1;
   min-height: 100svh;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   isolation: isolate;
-}
-
-.pagina-nickname::before {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at 50% 44%, #28ff780d, #00000000 42%),
-    linear-gradient(180deg, #0709082e, #0709088c);
-  content: '';
-  pointer-events: none;
 }
 
 .contenido-pagina-nickname {
@@ -24,62 +15,28 @@
   flex-direction: column;
 }
 
-.barra-nickname,
-.pie-nickname {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: min(100% - 64px, 1320px);
-  margin-inline: auto;
-}
-
-.barra-nickname {
-  min-height: 88px;
-  border-bottom: 1px solid var(--borde-sutil);
-}
-
-.marca-juego {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  color: var(--texto-principal);
-  text-decoration: none;
-}
-
-.marca-icono {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 1px solid var(--verde-borde);
-  border-radius: 10px;
-  background: var(--verde-sutil);
-  color: var(--verde-acento);
-  font-size: 18px;
-  font-weight: 800;
-}
-
-.marca-texto {
-  display: flex;
-  flex-direction: column;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  line-height: 1.2;
-}
-
-.marca-texto span {
-  color: var(--texto-tenue);
-  font-size: 9px;
-  letter-spacing: 0.2em;
-}
-
 .estado-servidor {
+  position: absolute;
+  top: 16px;
+  right: clamp(20px, 5vw, 72px);
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 9px;
   color: var(--texto-secundario);
   font-size: 12px;
+}
+
+.etiqueta-proyecto {
+  position: absolute;
+  top: 16px;
+  left: clamp(20px, 5vw, 72px);
+  z-index: 2;
+  color: var(--texto-secundario);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .punto-estado,
@@ -111,50 +68,67 @@
 }
 
 .contenido-nickname {
-  width: min(100% - 40px, 440px);
+  width: min(100% - 40px, 760px);
   margin: auto;
-  padding-block: 72px;
+  padding: 24px clamp(18px, 4vw, 40px);
+  border: 1px solid #4bfa8370;
+  border-radius: 18px;
+  background-color: #090b0a99;
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+  box-shadow: 0 0 32px #0ed14512;
 }
 
-.etiqueta-seccion {
+.titulo-institucion,
+.titulo-curso {
+  font-family: 'Pixel Emulator';
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  color: var(--verde-acento);
-  font-size: 10px;
-  font-weight: 750;
+  font-weight: 100;
   letter-spacing: 0.2em;
 }
 
-.etiqueta-seccion span {
-  width: 6px;
-  height: 6px;
-  border-radius: 2px;
-  background: var(--verde-acento);
-  box-shadow: 0 0 14px var(--verde-acento);
-}
-
-.contenido-nickname h1 {
-  margin: 22px 0 10px;
-  color: var(--texto-principal);
-  font-size: clamp(34px, 7vw, 48px);
-  font-weight: 650;
-  letter-spacing: -0.055em;
-  line-height: 1.08;
+.titulo-juego.MuiTypography-root {
+  font-family: 'Tarrget Half Tone';
+  margin-top: 16px;
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
   text-align: center;
 }
 
-.descripcion-nickname {
-  margin: 0;
+.titulo-juego-linea {
+  display: block;
+}
+
+.titulo-institucion {
+  width: 100%;
+  font-size: clamp(10px, 1.65vw, 15px);
+  color: var(--verde-acento);
+  white-space: nowrap;
+}
+
+.titulo-curso {
+  font-size: 13px;
   color: var(--texto-secundario);
-  font-size: 14px;
-  line-height: 1.7;
+}
+
+.nombres-estudiantes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--texto-secundario);
+  font-size: 12px;
   text-align: center;
 }
 
 .formulario-nickname {
-  margin-top: 40px;
+  width: min(100%, 420px);
+  margin: 28px auto 0;
 }
 
 .campo-nickname .MuiOutlinedInput-root {
@@ -183,6 +157,7 @@
 }
 
 .campo-nickname .MuiInputLabel-root {
+  font-family: 'Pixel Emulator', sans-serif;
   color: var(--texto-tenue);
   font-size: 10px;
   font-weight: 700;
@@ -193,7 +168,8 @@
   color: var(--verde-acento);
 }
 
-.campo-nickname input {
+.campo-nickname .MuiInputBase-input {
+  font-family: 'Pixel Emulator', sans-serif;
   font-size: 15px;
 }
 
@@ -240,17 +216,17 @@
   background: var(--texto-tenue);
 }
 
-.boton-ingresar {
+.boton-ingresar.MuiButton-root {
   display: flex;
   width: 100%;
   min-height: 54px;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 48px;
   border: 1px solid #00000000;
   border-radius: 11px;
-  background: var(--verde-acento);
+  background-color: var(--verde-acento);
   color: #061009;
   cursor: pointer;
   font: inherit;
@@ -259,13 +235,16 @@
   text-transform: none !important;
 }
 
-.boton-ingresar:not(:disabled):hover {
-  background: #70ff9a;
+.boton-ingresar.MuiButton-root.boton-activo,
+.boton-ingresar.MuiButton-root.boton-activo:not(.Mui-disabled) {
+  border-color: #4bfa839e;
+  background-color: #4bfa8314;
+  color: #e9eee9;
 }
 
-.boton-ingresar:disabled {
+.boton-ingresar.MuiButton-root.Mui-disabled {
   border-color: var(--borde-sutil);
-  background: #202522;
+  background-color: #202522;
   color: #717973;
   cursor: not-allowed;
 }
@@ -274,53 +253,63 @@
   font-size: 18px;
 }
 
-.nota-nickname {
-  margin: 16px 0 0;
-  color: var(--texto-tenue);
-  font-size: 11px;
-  text-align: center;
-}
+@media (max-height: 760px) {
+  .contenido-nickname {
+    padding-block: 18px;
+  }
 
-.pie-nickname {
-  display: block;
-  padding-block: 20px 24px;
-  border-top: 1px solid var(--borde-sutil);
-  text-align: center;
-}
+  .titulo-institucion,
+  .titulo-curso {
+    letter-spacing: 0.1em;
+  }
 
-.equipo-etiqueta {
-  margin: 0 0 10px;
-  color: var(--texto-tenue);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.17em;
-}
+  .titulo-juego.MuiTypography-root {
+    margin-top: 10px;
+    font-size: clamp(28px, 4.5vw, 40px);
+    line-height: 1.1;
+  }
 
-.nombres-estudiantes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px 20px;
-  color: var(--texto-secundario);
-  font-size: 11px;
+  .nombres-estudiantes {
+    margin-top: 5px;
+    line-height: 1.2;
+  }
+
+  .formulario-nickname {
+    margin-top: 20px;
+  }
+
+  .campo-nickname .MuiOutlinedInput-root {
+    min-height: 50px;
+  }
+
+  .boton-ingresar.MuiButton-root {
+    min-height: 48px;
+    margin-top: 28px;
+  }
 }
 
 @media (max-width: 540px) {
-  .barra-nickname,
-  .pie-nickname {
-    width: calc(100% - 36px);
-  }
-
-  .barra-nickname {
-    min-height: 72px;
-  }
-
   .estado-servidor {
     font-size: 11px;
   }
 
+  .etiqueta-proyecto {
+    font-size: 10px;
+  }
+
   .contenido-nickname {
-    padding-block: 52px;
+    width: calc(100% - 32px);
+    padding: 18px 14px;
+  }
+
+  .titulo-institucion {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
+
+  .titulo-curso {
+    font-size: 10px;
+    letter-spacing: 0.08em;
   }
 
   .nombres-estudiantes {

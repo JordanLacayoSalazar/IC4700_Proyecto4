@@ -30,6 +30,7 @@ export default class NicknameController {
     registrarEventos(socket) {
         socket.on('nickname:verificar', this.verificarNickname.bind(this, socket))
         socket.on('nickname:reservar', this.reservarNickname.bind(this, socket))
+        socket.on('nickname:liberar', this.liberarNickname.bind(this, socket))
         socket.on('disconnect', this.desconectarSocket.bind(this, socket))
     }
 
@@ -56,6 +57,19 @@ export default class NicknameController {
     }
 
     /*
+     * Entradas: socket solicitante, dato del evento y acuse de respuesta de Socket.IO.
+     * Salidas: libera la reserva del socket y devuelve el resultado al cliente.
+     * Restricciones: solo libera el nickname asociado al ID del socket solicitante.
+     * Objetivo: permitir que el jugador salga del menú y libere su nickname.
+     */
+    liberarNickname(socket, ...argumentosEvento) {
+        const acuseRecibo = argumentosEvento.at(-1)
+        const liberado = this.nicknameManager.liberarNickname(socket.id)
+        const respuesta = { valido: true, liberado }
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
      * Entradas: socket que Socket.IO desconectó.
      * Salidas: pide al servicio liberar la reserva ligada al ID de ese socket.
      * Restricciones: el ID es el asignado por Socket.IO.
@@ -74,8 +88,8 @@ export default class NicknameController {
     responder(acuseRecibo, respuesta) {
         if (typeof acuseRecibo === 'function') {
             // acuseRecibo es una función creada automáticamente por Socket.IO.
-            // Envía una señal al frontend con la respuesta pasada como argumento,
-            // confirmando que el backend procesó la solicitud.
+            // Envía una señal al frontend con la respuesta pasada como argumento.
+            // Se encarga de confirmar que el backend procesó la solicitud.
             acuseRecibo(respuesta)
         }
     }

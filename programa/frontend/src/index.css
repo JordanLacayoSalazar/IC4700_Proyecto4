@@ -1,5 +1,33 @@
+/*
+    Archivo principal de estilos CSS para la aplicación web.
+*/
+
+@font-face {
+  font-family: 'Pixel Emulator';
+  src: url('./fonts/PixelEmulator.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tarrget Half Tone';
+  src: url('./fonts/TarrgetHalfToneItalic.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Tarrget Condensed';
+  src: url('./fonts/TarrgetCondensedItalic.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: 'Pixel Emulator', 'Segoe UI', sans-serif;
   color: #e9eee9;
   background: #090b0a;
   font-synthesis: none;
@@ -18,7 +46,6 @@
   --verde-borde: #4bfa835c;
   --verde-borde-fuerte: #4bfa839e;
   --rojo-suave: #ff7777;
-  --fuente-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
 *,
@@ -52,7 +79,6 @@ input {
 }
 
 button:focus-visible,
-a:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--verde-acento);
   outline-offset: 3px;
@@ -65,6 +91,31 @@ input:focus-visible {
 
 #root {
   min-height: 100vh;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100svh;
+  isolation: isolate;
+}
+
+.fondo-compartido {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fondo-compartido.fondo-menu-suave {
+  filter: blur(1px);
+  opacity: 0.62;
+}
+
+.fondo-compartido::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0709082e, #0709088c);
+  content: '';
 }
 
 .fondo-cuadriculado {
