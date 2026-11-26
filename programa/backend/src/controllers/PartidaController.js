@@ -24,6 +24,7 @@ export default class PartidaController {
     iniciar(io) {
         this.io = io
         this.partidaManager.registrarNotificadorCambios(this.publicarCambioListaPartidas.bind(this))
+        this.partidaManager.registrarNotificadorExpiracion(this.publicarCancelacionPartida.bind(this))
         this.nicknameManager.registrarLimpiezaDePartidasAlLiberarNickname(
             this.partidaManager.liberarNicknameDePartidasEnEspera.bind(this.partidaManager),
         )
@@ -40,6 +41,7 @@ export default class PartidaController {
         socket.on('partida:opciones', this.enviarOpcionesCreacion.bind(this, socket))
         socket.on('partida:crear', this.crearPartida.bind(this, socket))
         socket.on('partida:unirse', this.unirseAPartida.bind(this, socket))
+        socket.on('partida:color:seleccionar', this.seleccionarColor.bind(this, socket))
         socket.on('partida:espera:salir', this.salirDePartidasEnEspera.bind(this, socket))
         socket.on('partida:sala:salir', this.salirDeSalaEspera.bind(this, socket))
         socket.on('partida:lista:solicitar', this.suscribirListaPartidas.bind(this, socket))
@@ -84,11 +86,29 @@ export default class PartidaController {
      * Restricciones: el socket debe tener un nickname reservado y la partida debe tener cupo.
      * Objetivo: delegar la unión al PartidaManager y responder al cliente solicitante.
      */
-    unirseAPartida(socket, codigoPartida, acuseRecibo) {
+    unirseAPartida(socket, solicitud, acuseRecibo) {
         const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
         if (!nickname) return
 
-        const respuesta = this.partidaManager.unirseAPartida(codigoPartida, nickname)
+        const respuesta = this.partidaManager.unirseAPartida(solicitud.codigoPartida, nickname)
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
+     * Entradas: socket solicitante, código y color elegido, y acuse de Socket.IO.
+     * Salidas: resultado de reservar el color en una partida en espera.
+     * Restricciones: el socket debe tener nickname reservado y pertenecer a la partida.
+     * Objetivo: permitir que el creador elija un color y delegar su validación al PartidaManager.
+     */
+    seleccionarColor(socket, solicitud, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const respuesta = this.partidaManager.seleccionarColor(
+            solicitud.codigoPartida,
+            nickname,
+            solicitud.color,
+        )
         this.responder(acuseRecibo, respuesta)
     }
 
@@ -157,7 +177,7 @@ export default class PartidaController {
      * Restricciones: io debe haberse asignado en iniciar y PartidaManager debe entregar la lista de partidas actual.
      * Objetivo: mantener actualizada la lista en el frontend cuando cambia la lista interna de partidas.
      */
-    publicarCambioListaPartidas() {
+    publicarCambioListaPartidas(codigoPartida) {
         // Evita fallar si la instancia principal del servidor de Socket.IO aún no fue asignada.
         if (!this.io) return
 
@@ -166,6 +186,28 @@ export default class PartidaController {
             'partida:lista:actualizada',
             this.partidaManager.obtenerPartidasEsperando(),
         )
+
+        if (codigoPartida) {
+            const resumenPartida = this.partidaManager.obtenerResumenPartida(codigoPartida)
+            if (resumenPartida) {
+                this.io.emit('partida:sala:actualizada', resumenPartida)
+            }
+        }
+    }
+
+    /*
+     * Entradas: código de la partida cuyo tiempo de espera venció.
+     * Salidas: emite un aviso de cancelación a los clientes conectados.
+     * Restricciones: io debe estar asignado; cada cliente filtra el aviso por código de partida.
+     * Objetivo: informar en tiempo real a los participantes cuando expira su partida.
+     */
+    publicarCancelacionPartida(codigoPartida) {
+        if (!this.io) return
+
+        this.io.emit('partida:sala:cancelada', {
+            codigo: codigoPartida,
+            mensaje: 'Se agotó el tiempo de espera y la partida fue cancelada.',
+        })
     }
 
     /*

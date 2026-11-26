@@ -6,6 +6,7 @@ export default class Partida {
     cantidadJugadores
     nicknameAnfitrion
     nicknamesUnidos = []
+    colorPorNickname = new Map()
     estado
     fechaCreacion
     fechaExpiracion
@@ -24,6 +25,7 @@ export default class Partida {
         this.cantidadJugadores = cantidadJugadores
         this.nicknameAnfitrion = nicknameAnfitrion // El creador es el primer anfitrión
         this.nicknamesUnidos = [nicknameAnfitrion]
+        this.colorPorNickname.set(nicknameAnfitrion, null)
         this.estado = 'esperando'
         this.fechaCreacion = new Date().toISOString()
         this.fechaExpiracion = new Date(Date.now() + tiempoExpiracionSegundos * 1000).toISOString()

@@ -7,6 +7,7 @@ export default class PartidaManager {
     partidas = new Map() // Ej: { 'ABC123' => ObjPartida }
     partidasTemporizadoresExpiracion = new Map()
     notificadorCambios = null
+    notificadorExpiracion = null
 
     /*
      * Entradas: configuración validada desde config.json.
@@ -29,26 +30,37 @@ export default class PartidaManager {
     }
 
     /*
-     * Entradas: ninguna.
-     * Salidas: invoca el notificador registrado, si existe.
-     * Restricciones: ninguna.
-     * Objetivo: avisar al controlador cuando cambia la lista de partidas por iniciar.
+     * Entradas: función que avisa que venció el tiempo de espera de una partida.
+     * Salidas: registra el notificador de expiración.
+     * Restricciones: notificador debe ser una función.
+     * Objetivo: permitir que el controlador avise en tiempo real a los jugadores de una sala cancelada.
      */
-    notificarCambioPartidas() {
+    registrarNotificadorExpiracion(notificador) {
+        this.notificadorExpiracion = notificador
+    }
+
+    /*
+     * Entradas: ninguna.
+     * Salidas: invoca el notificador registrado con el código modificado, si existe.
+     * Restricciones: ninguna.
+     * Objetivo: avisar al controlador para actualizar la lista y, si aplica, el estado de una sala.
+     */
+    notificarCambioPartidas(codigoPartida) {
         if (typeof this.notificadorCambios === 'function') {
-            this.notificadorCambios()
+            this.notificadorCambios(codigoPartida)
         }
     }
 
     /*
      * Entradas: ninguna.
      * Salidas: opciones de creación de la configuración del servidor.
-     * Restricciones: requiere las secciones salaDeEspera y tematicas de la configuración validada.
+     * Restricciones: requiere las secciones salaDeEspera, tematicas y colores de la configuración validada.
      * Objetivo: entregar al formulario las temáticas y los límites válidos.
      */
     obtenerOpcionesCreacion() {
         return {
             tematicas: this.configuracion.tematicas,
+            colores: this.configuracion.colores,
             cantidadMinimaJugadores: this.configuracion.salaDeEspera.cantidadMinimaJugadores,
             cantidadMaximaJugadores: this.configuracion.salaDeEspera.cantidadMaximaJugadores,
         }
@@ -63,16 +75,44 @@ export default class PartidaManager {
     obtenerPartidasEsperando() {
         return Array.from(this.partidas.values())
             .filter((partida) => partida.estado === 'esperando')
-            .map((partida) => ({
-                codigo: partida.codigo,
-                tematica: partida.tematica,
-                tipoJuego: partida.tipoJuego,
-                valorObjetivo: partida.valorObjetivo,
-                cantidadJugadores: partida.cantidadJugadores,
-                cantidadJugadoresUnidos: partida.nicknamesUnidos.length,
-                jugadoresUnidos: [...partida.nicknamesUnidos],
-                fechaExpiracion: partida.fechaExpiracion,
-            }))
+            .map((partida) => this.crearResumenPartida(partida))
+    }
+
+    /*
+     * Entradas: código de partida cuya información actual se solicita.
+     * Salidas: resumen público de la partida o null si ya no está esperando.
+     * Restricciones: solo devuelve partidas guardadas con estado "esperando".
+     * Objetivo: proporcionar al controlador el estado de una sala para emitir actualizaciones en vivo.
+     */
+    obtenerResumenPartida(codigo) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'esperando') return null
+        return this.crearResumenPartida(partida)
+    }
+
+    /*
+     * Entradas: instancia de una partida en espera.
+     * Salidas: representación pública con jugadores, colores ocupados y colores disponibles.
+     * Restricciones: partida debe ser una instancia guardada por este gestor.
+     * Objetivo: compartir el estado necesario para mostrar las salas y elegir colores sin exponer el modelo interno.
+     */
+    crearResumenPartida(partida) {
+        const coloresOcupados = Array.from(partida.colorPorNickname.values()).filter((color) => color !== null)
+
+        return {
+            codigo: partida.codigo,
+            tipoJuego: partida.tipoJuego,
+            valorObjetivo: partida.valorObjetivo,
+            tematica: partida.tematica,
+            cantidadJugadores: partida.cantidadJugadores,
+            cantidadJugadoresUnidos: partida.nicknamesUnidos.length,
+            jugadoresUnidos: [...partida.nicknamesUnidos],
+            colorPorNickname: Object.fromEntries(partida.colorPorNickname),
+            paletaColores: [...this.configuracion.colores],
+            coloresOcupados,
+            coloresDisponibles: this.configuracion.colores.filter((color) => !coloresOcupados.includes(color)),
+            fechaExpiracion: partida.fechaExpiracion,
+        }
     }
 
     /*
@@ -83,6 +123,7 @@ export default class PartidaManager {
      */
     liberarNicknameDePartidasEnEspera(nickname) {
         let partidasModificadas = 0
+        const codigosPartidasConJugadores = []
 
         for (const partida of this.partidas.values()) {
             if (partida.estado !== 'esperando') continue // La partida inició
@@ -91,15 +132,22 @@ export default class PartidaManager {
             if (indiceNickname === -1) continue // No está en la sala de espera
 
             partida.nicknamesUnidos.splice(indiceNickname, 1)
+            partida.colorPorNickname.delete(nickname)
             partidasModificadas += 1
 
             if (partida.nicknamesUnidos.length === 0) {
                 this.eliminarPartidaEnEspera(partida.codigo, false)
+            } else {
+                codigosPartidasConJugadores.push(partida.codigo)
             }
         }
 
         if (partidasModificadas > 0) {
-            this.notificarCambioPartidas()
+            if (codigosPartidasConJugadores.length === 0) {
+                this.notificarCambioPartidas()
+            } else {
+                codigosPartidasConJugadores.forEach((codigo) => this.notificarCambioPartidas(codigo))
+            }
         }
 
         return partidasModificadas
@@ -123,12 +171,13 @@ export default class PartidaManager {
         }
 
         partida.nicknamesUnidos.splice(indiceNickname, 1)
+        partida.colorPorNickname.delete(nickname)
         const partidaEliminada = partida.nicknamesUnidos.length === 0
 
         if (partidaEliminada) {
             this.eliminarPartidaEnEspera(codigo)
         } else {
-            this.notificarCambioPartidas()
+            this.notificarCambioPartidas(codigo)
         }
 
         return { valido: true, partidaEliminada }
@@ -156,7 +205,7 @@ export default class PartidaManager {
      * Entradas: código de partida y nickname de la persona que quiere unirse.
      * Salidas: resultado de la solicitud; al aceptarla, agrega el nickname a los participantes.
      * Restricciones: la partida debe existir, seguir esperando, tener cupo y no incluir ya al nickname.
-     * Objetivo: permitir que una persona se una a una partida disponible y actualizar la lista en vivo.
+     * Objetivo: agregar a la persona a la sala de espera para que elija su color desde esa pantalla.
      */
     unirseAPartida(codigo, nickname) {
         const partida = this.partidas.get(codigo)
@@ -173,15 +222,58 @@ export default class PartidaManager {
         }
 
         partida.nicknamesUnidos.push(nickname)
-        this.notificarCambioPartidas()
+        partida.colorPorNickname.set(nickname, null)
+        this.notificarCambioPartidas(codigo)
         return {
             valido: true,
-            partida: {
-                codigo: partida.codigo,
-                fechaExpiracion: partida.fechaExpiracion,
-                nicknamesUnidos: [...partida.nicknamesUnidos],
-            },
+            partida: this.crearResumenPartida(partida),
         }
+    }
+
+    /*
+     * Entradas: código de partida, nickname participante y color que desea reservar.
+     * Salidas: resultado de la operación y resumen actualizado de la sala si fue aceptada.
+     * Restricciones: el nickname debe pertenecer a la partida en espera y el color debe estar en config.json y libre.
+     * Objetivo: permitir al creador elegir un color y evitar que dos serpientes compartan el mismo.
+     */
+    seleccionarColor(codigo, nickname, color) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'esperando') {
+            return { valido: false, mensaje: 'La partida ya no está disponible.' }
+        }
+
+        if (!partida.nicknamesUnidos.includes(nickname)) {
+            return { valido: false, mensaje: 'No formas parte de esta sala de espera.' }
+        }
+
+        const resultadoColor = this.validarColorDisponible(partida, nickname, color)
+        if (!resultadoColor.valido) return resultadoColor
+
+        partida.colorPorNickname.set(nickname, color)
+        this.notificarCambioPartidas(codigo)
+        return { valido: true, partida: this.crearResumenPartida(partida) }
+    }
+
+    /*
+     * Entradas: partida, nickname que solicita un color y valor de color solicitado.
+     * Salidas: objeto válido o error que explica por qué no puede reservarse el color.
+     * Restricciones: el color debe aparecer en config.json y no pertenecer a otro jugador.
+     * Objetivo: aplicar la validación autoritativa de colores en el servidor.
+     */
+    validarColorDisponible(partida, nickname, color) {
+        if (!this.configuracion.colores.includes(color)) {
+            return { valido: false, campo: 'color', mensaje: 'Selecciona un color disponible.' }
+        }
+
+        const colorUsadoPorOtroJugador = partida.nicknamesUnidos.some((nicknameUnido) =>
+            nicknameUnido !== nickname && partida.colorPorNickname.get(nicknameUnido) === color,
+        )
+
+        if (colorUsadoPorOtroJugador) {
+            return { valido: false, campo: 'color', mensaje: 'Ese color ya fue elegido por otro jugador.' }
+        }
+
+        return { valido: true }
     }
 
     /*
@@ -211,8 +303,8 @@ export default class PartidaManager {
 
         this.partidas.set(partida.codigo, partida)
         this.programarExpiracionPartida(partida.codigo)
-        this.notificarCambioPartidas()
-        return { valido: true, partida }
+        this.notificarCambioPartidas(partida.codigo)
+        return { valido: true, partida: this.crearResumenPartida(partida) }
     }
 
     /*
@@ -238,6 +330,10 @@ export default class PartidaManager {
         const partida = this.partidas.get(codigo)
 
         if (!partida || partida.estado !== 'esperando') return false
+
+        if (typeof this.notificadorExpiracion === 'function') {
+            this.notificadorExpiracion(codigo)
+        }
 
         this.partidas.delete(codigo)
         this.notificarCambioPartidas()

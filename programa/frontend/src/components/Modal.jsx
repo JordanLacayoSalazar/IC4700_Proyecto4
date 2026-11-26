@@ -1,11 +1,18 @@
 import { useId } from 'react'
-import { Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
+import {
+  Box,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+} from '@mui/material'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 
 /*
- * Entradas: abierto (true o false), título, mensaje, función de cierre y elementos para el área de botones.
- * Salidas: diálogo modal con título, mensaje y acciones definidas por quien lo utiliza.
- * Restricciones: abierto debe ser booleano; título y mensaje deben ser texto; los botones se reciben como children.
- * Objetivo: reutilizar un mismo componente de confirmación y avisos en distintas pantallas.
+ * Entradas: abierto (true o false), título, mensaje, función de cierre y botones o contenido adicional.
+ * Salidas: diálogo modal con título, mensaje y acciones recibidas como children.
+ * Restricciones: abierto debe ser booleano; onCerrar debe cerrar el diálogo; children puede contener acciones.
+ * Objetivo: reutilizar una confirmación visual en las distintas pantallas de la aplicación.
  */
 function Modal({ abierto, titulo, mensaje, onCerrar, children }) {
   const identificador = useId()
@@ -14,33 +21,37 @@ function Modal({ abierto, titulo, mensaje, onCerrar, children }) {
     <Dialog
       open={abierto}
       onClose={onCerrar}
-      fullWidth
-      maxWidth="xs"
       aria-labelledby={`${identificador}-titulo`}
       aria-describedby={`${identificador}-mensaje`}
-      sx={{
-        '& .MuiDialog-paper': {
-          border: '1px solid #4bfa835c',
-          borderRadius: '14px',
-          backgroundColor: '#0e110f',
-          color: '#e9eee9',
-        },
-        '& .MuiTypography-root': {
-          fontFamily: 'Pixel Emulator, sans-serif',
+      slotProps={{
+        paper: {
+          sx: {
+            border: '1px solid #4bfa835c',
+            borderRadius: 3,
+            backgroundColor: '#0e110f',
+            color: '#e9eee9',
+          },
         },
       }}
     >
       <DialogTitle
         id={`${identificador}-titulo`}
         sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1.5,
+          color: '#e9eee9',
           fontFamily: 'Pixel Emulator, sans-serif',
           textAlign: 'center',
         }}
       >
+        <WarningAmberIcon sx={{ color: '#0ed145' }} />
         {titulo}
       </DialogTitle>
+
       <DialogContent dividers>
-        <Typography
+        <Box
           id={`${identificador}-mensaje`}
           sx={{
             color: '#929b94',
@@ -51,10 +62,13 @@ function Modal({ abierto, titulo, mensaje, onCerrar, children }) {
           }}
         >
           {mensaje}
-        </Typography>
+        </Box>
       </DialogContent>
+
       <DialogActions
         sx={{
+          px: 3,
+          pb: 2,
           '& .MuiButton-root': {
             borderColor: '#4bfa839e',
             color: '#e9eee9',

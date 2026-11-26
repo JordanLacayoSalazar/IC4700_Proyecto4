@@ -22,13 +22,63 @@ export default class PartidaApi {
     }
 
   /*
-   * Entradas: código de la partida a la que se unirá el usuario.
+   * Entradas: código de la partida.
    * Salidas: promesa con el resultado de la solicitud.
    * Restricciones: requiere nickname reservado y que el backend reciba el evento 'partida:unirse'.
-   * Objetivo: solicitar al servidor unirse a una partida disponible.
+   * Objetivo: solicitar al servidor unirse a la sala; el color se elige después, en la sala de espera.
    */
   static unirseAPartida(codigoPartida) {
-    return this.emitirConRespuesta('partida:unirse', codigoPartida)
+    return this.emitirConRespuesta('partida:unirse', { codigoPartida })
+  }
+
+  /*
+   * Entradas: código de la partida y color elegido por un jugador que ya está en la sala.
+   * Salidas: promesa con el resultado y el estado actualizado de la partida.
+   * Restricciones: requiere nickname reservado y que el jugador pertenezca a la sala.
+   * Objetivo: reservar un color disponible para la serpiente del jugador.
+   */
+  static seleccionarColor(codigoPartida, color) {
+    return this.emitirConRespuesta('partida:color:seleccionar', { codigoPartida, color })
+  }
+
+  /*
+   * Entradas: función que procesará el aviso de una partida cancelada.
+   * Salidas: registra la función para escuchar cancelaciones Socket.IO.
+   * Restricciones: listener debe ser una función.
+   * Objetivo: informar a la pantalla de sala cuando el servidor cancela una partida por expiración.
+   */
+  static escucharCancelacionPartida(listener) {
+    SocketClient.escucharEvento('partida:sala:cancelada', listener)
+  }
+
+  /*
+   * Entradas: listener registrado previamente.
+   * Salidas: elimina esa función de escucha.
+   * Restricciones: listener debe ser la misma referencia usada al suscribirse.
+   * Objetivo: evitar mantener un listener de cancelación después de salir de la sala.
+   */
+  static dejarDeEscucharCancelacionPartida(listener) {
+    SocketClient.apagarEscuchaEvento('partida:sala:cancelada', listener)
+  }
+
+  /*
+   * Entradas: función que procesará el estado actualizado de una sala.
+   * Salidas: registra la función para escuchar cambios de jugadores y colores.
+   * Restricciones: listener debe ser una función.
+   * Objetivo: mantener actualizada la sala de espera sin cambiar la suscripción a la lista general.
+   */
+  static escucharActualizacionSala(listener) {
+    SocketClient.escucharEvento('partida:sala:actualizada', listener)
+  }
+
+  /*
+   * Entradas: listener registrado previamente.
+   * Salidas: elimina esa función de escucha.
+   * Restricciones: listener debe ser la misma referencia usada al suscribirse.
+   * Objetivo: retirar las actualizaciones de sala al desmontar su pantalla.
+   */
+  static dejarDeEscucharActualizacionSala(listener) {
+    SocketClient.apagarEscuchaEvento('partida:sala:actualizada', listener)
   }
 
   /*

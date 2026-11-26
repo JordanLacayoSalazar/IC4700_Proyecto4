@@ -8,7 +8,7 @@ import './styles/UnirsePartida.css'
 const PARTIDAS_POR_PAGINA = 5
 
 /*
- * Entradas: función onVolver para regresar al menú principal.
+ * Entradas: nickname y función onVolver para regresar al menú principal.
  * Salidas: pantalla con las partidas que esperan jugadores y sus participantes actuales.
  * Restricciones: el usuario debe tener un nickname reservado y conexión con Socket.IO.
  * Objetivo: mostrar la lista inicial y recibir actualizaciones del servidor sin recargar la página.
@@ -27,7 +27,14 @@ function UnirsePartida({ nickname, onVolver }) {
   const indiceInicial = (paginaActual - 1) * PARTIDAS_POR_PAGINA
   const partidasDeLaPagina = partidas.slice(indiceInicial, indiceInicial + PARTIDAS_POR_PAGINA)
 
-  async function unirseAPartida(codigoPartida) {
+  /*
+   * Entradas: resumen de la partida disponible a la que el usuario desea unirse.
+   * Salidas: abre la sala de espera si el servidor acepta la unión o muestra el error recibido.
+   * Restricciones: la partida debe seguir disponible y tener cupo; el color se elige dentro de la sala.
+   * Objetivo: agregar al jugador a la sala sin pedirle el color en esta pantalla.
+   */
+  async function unirseAPartida(partida) {
+    const codigoPartida = partida.codigo
     setCodigoEnProceso(codigoPartida)
     setCodigoConError(null)
     setMensajeErrorUnirse('')
@@ -40,6 +47,9 @@ function UnirsePartida({ nickname, onVolver }) {
       } else {
         setPartidaActiva(respuesta.partida)
       }
+    } catch {
+      setCodigoConError(codigoPartida)
+      setMensajeErrorUnirse('No se pudo conectar con el servidor para unirse.')
     } finally {
       setCodigoEnProceso(null)
     }
@@ -48,6 +58,12 @@ function UnirsePartida({ nickname, onVolver }) {
   useEffect(() => {
     let componenteActivo = true
 
+    /*
+     * Entradas: arreglo de resúmenes de partidas enviado por el servidor.
+     * Salidas: actualiza la lista y mantiene la página actual dentro de sus límites.
+     * Restricciones: no modifica el estado si el componente ya fue desmontado.
+     * Objetivo: mostrar en tiempo real las salas disponibles y sus cupos.
+     */
     function actualizarPartidas(partidasActualizadas) {
       if (!componenteActivo) return
       setPartidas(partidasActualizadas)
@@ -78,7 +94,7 @@ function UnirsePartida({ nickname, onVolver }) {
   }, [])
 
   if (partidaActiva) {
-    return <SalaDeEspera partida={partidaActiva} onVolver={() => setPartidaActiva(null)} />
+    return <SalaDeEspera partida={partidaActiva} nickname={nickname} onVolver={() => setPartidaActiva(null)} />
   }
 
   return (
@@ -108,6 +124,17 @@ function UnirsePartida({ nickname, onVolver }) {
             {partidasDeLaPagina.map((partida) => {
               const partidaLlena = partida.cantidadJugadoresUnidos >= partida.cantidadJugadores
               const usuarioYaUnido = partida.jugadoresUnidos.includes(nickname)
+
+              let textoBoton
+              if (codigoEnProceso === partida.codigo) {
+                textoBoton = 'Uniéndose...'
+              } else if (usuarioYaUnido) {
+                textoBoton = 'Ya unido'
+              } else if (partidaLlena) {
+                textoBoton = 'Partida llena'
+              } else {
+                textoBoton = 'Unirse'
+              }
 
               return (
                 <Box
@@ -139,15 +166,9 @@ function UnirsePartida({ nickname, onVolver }) {
                     className="boton-juego boton-unirse-partida"
                     variant="outlined"
                     disabled={partidaLlena || usuarioYaUnido || codigoEnProceso !== null}
-                    onClick={() => unirseAPartida(partida.codigo)}
+                    onClick={() => unirseAPartida(partida)}
                   >
-                    {codigoEnProceso === partida.codigo
-                      ? 'Uniéndose...'
-                      : usuarioYaUnido
-                        ? 'Ya unido'
-                        : partidaLlena
-                          ? 'Partida llena'
-                          : 'Unirse'}
+                    {textoBoton}
                   </Button>
                   {codigoConError === partida.codigo && mensajeErrorUnirse && (
                     <Alert severity="error" className="error-unirse-partida">{mensajeErrorUnirse}</Alert>
@@ -168,6 +189,7 @@ function UnirsePartida({ nickname, onVolver }) {
           )}
         </>
       )}
+
     </Box>
   )
 }

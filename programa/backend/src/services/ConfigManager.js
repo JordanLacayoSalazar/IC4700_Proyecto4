@@ -231,7 +231,7 @@ export default class ConfigManager {
         try {
             configuracion = JSON.parse(readFileSync(rutaConfiguracion, 'utf8'))
         } catch (error) {
-            throw new Error(`No se pudo leer o interpretar config.json (${error.message}).`)
+            throw new Error(`No se pudo leer o interpretar config.json (${error.message}).`, { cause: error })
         }
         this.validarJSON(configuracion)
         return this.congelar(configuracion)

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
+import DoubleArrowIcon from '@mui/icons-material/DoubleArrow'
 import CheckIcon from '@mui/icons-material/Check'
 import CloseIcon from '@mui/icons-material/Close'
 import { Box, Button, InputAdornment, TextField, Typography } from '@mui/material'
 import { motion } from 'motion/react'
-import { useSocket } from '../socket/SocketProvider.jsx'
+import useSocket from '../socket/useSocket.js'
 import NicknameApi from '../api/NicknameApi.js'
 import './styles/IngresoNickname.css'
 
@@ -20,20 +20,12 @@ const PantallaAnimada = motion.create(Box)
  */
 function IngresoNickname({ onIngresar }) {
   const [nickname, setNickname] = useState('')
-  const { conectado } = useSocket()
+  const { conectado, versionConexion } = useSocket()
   const [estado, setEstado] = useState('vacio')
   const [mensaje, setMensaje] = useState('Escribe un nickname para comprobar si está disponible.')
   const [reservando, setReservando] = useState(false)
   const [nicknameVerificado, setNicknameVerificado] = useState('')
-
-  useEffect(() => {
-    if (conectado) return
-
-    setReservando(false)
-    setEstado('sin-conexion')
-    setMensaje('Se perdió la conexión con el servidor. Reconectando…')
-    setNicknameVerificado('')
-  }, [conectado])
+  const [versionVerificada, setVersionVerificada] = useState(-1)
 
   useEffect(() => {
     const nicknameEscrito = nickname.trim()
@@ -45,6 +37,7 @@ function IngresoNickname({ onIngresar }) {
       NicknameApi.verificarDisponibilidad(nicknameEscrito).then((respuesta) => {
         if (!solicitudActiva) return
         setNicknameVerificado(nicknameEscrito)
+        setVersionVerificada(versionConexion)
 
         if (respuesta && respuesta.valido && respuesta.disponible) {
           setEstado('disponible')
@@ -62,7 +55,7 @@ function IngresoNickname({ onIngresar }) {
       solicitudActiva = false
       window.clearTimeout(temporizador)
     }
-  }, [nickname, conectado])
+  }, [nickname, conectado, versionConexion])
 
   /*
    * Entradas: evento de envío del formulario.
@@ -102,7 +95,7 @@ function IngresoNickname({ onIngresar }) {
   } else if (!conectado) {
     estadoVisible = 'sin-conexion'
     mensajeVisible = 'Espera a que se conecte el servidor para verificar el nickname.'
-  } else if (nicknameVerificado !== nicknameEscrito) {
+  } else if (nicknameVerificado !== nicknameEscrito || versionVerificada !== versionConexion) {
     estadoVisible = 'verificando'
     mensajeVisible = 'Verificando disponibilidad…'
   } else {

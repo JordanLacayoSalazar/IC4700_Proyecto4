@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import process from 'node:process' // Da acceso a valores del entorno, como process.env.PORT y process.env.FRONTEND_URL.
 import cors from 'cors'
 import express from 'express'
 import { Server as ServidorSocket } from 'socket.io'

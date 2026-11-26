@@ -30,7 +30,7 @@ import './styles/CrearPartida.css'
  * Restricciones: necesita conexión con el servidor para cargar opciones y crear partidas.
  * Objetivo: permitir configurar una partida y enviar sus datos al backend para validarlos.
  */
-function CrearPartida({ onVolver }) {
+function CrearPartida({ nickname, onVolver }) {
   const [opciones, setOpciones] = useState(null)
   const [tipoJuego, setTipoJuego] = useState('tiempo')
   const [valorObjetivo, setValorObjetivo] = useState('5')
@@ -64,7 +64,12 @@ function CrearPartida({ onVolver }) {
     }
   }, [])
 
-  /* Envía la configuración y muestra los errores que valida el servidor. */
+  /*
+   * Entradas: evento de envío del formulario.
+   * Salidas: crea la partida y muestra la sala de espera, o presenta los errores devueltos por el servidor.
+   * Restricciones: el formulario debe enviar valores que el backend pueda validar; la función evita el envío HTML normal.
+   * Objetivo: solicitar al servidor la creación de una partida con la configuración seleccionada.
+   */
   async function enviarFormulario(evento) {
     evento.preventDefault()
     setMensajeError('')
@@ -92,6 +97,12 @@ function CrearPartida({ onVolver }) {
     }
   }
 
+  /*
+   * Entradas: cambio numérico, normalmente -1 para disminuir o 1 para aumentar.
+   * Salidas: actualiza el valor objetivo según el tipo de juego y limpia su error de campo.
+   * Restricciones: Tiempo cambia en pasos de 0.1 y permite mínimo 0; Largo cambia en enteros y permite mínimo 2.
+   * Objetivo: controlar el tiempo límite o el largo meta mediante las flechas del formulario.
+   */
   function cambiarValorObjetivo(cambio) {
     const paso = tipoJuego === 'tiempo' ? 0.1 : 1
     const valorMinimo = tipoJuego === 'tiempo' ? 0 : 2
@@ -102,6 +113,12 @@ function CrearPartida({ onVolver }) {
     setErroresCampos((errores) => ({ ...errores, valorObjetivo: '' }))
   }
 
+  /*
+   * Entradas: cambio entero, normalmente -1 para disminuir o 1 para aumentar.
+   * Salidas: actualiza la cantidad de jugadores y limpia su error de campo.
+   * Restricciones: el valor no puede bajar de 2; el máximo se valida en el backend.
+   * Objetivo: permitir ajustar la cantidad de participantes con las flechas del formulario.
+   */
   function cambiarCantidadJugadores(cambio) {
     const valorActual = Number(cantidadJugadores)
     const valorBase = Number.isFinite(valorActual) ? valorActual : 2
@@ -119,7 +136,7 @@ function CrearPartida({ onVolver }) {
   }
 
   if (partidaCreada) {
-    return <SalaDeEspera partida={partidaCreada} onVolver={onVolver} />
+    return <SalaDeEspera partida={partidaCreada} nickname={nickname} onVolver={onVolver} />
   }
 
   return (

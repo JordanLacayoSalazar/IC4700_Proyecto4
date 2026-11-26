@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Box, Button, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
+import BlockIcon from '@mui/icons-material/Block'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import Modal from '../components/Modal.jsx'
 import PartidaApi from '../api/PartidaApi.js'
+import Utilidades from '../utils/Utilidades.js'
 import './styles/SalaDeEspera.css'
 
 /*
@@ -24,10 +26,14 @@ function calcularSegundosRestantes(fechaExpiracion) {
  * Restricciones: partida debe incluir código y fechaExpiracion válidos; necesita conexión con el servidor.
  * Objetivo: mantener al jugador en la sala mientras espera y liberar el espacio al retirarse.
  */
-function SalaDeEspera({ partida, onVolver }) {
+function SalaDeEspera({ partida, nickname, onVolver }) {
   const [segundosRestantes, setSegundosRestantes] = useState(() => calcularSegundosRestantes(partida.fechaExpiracion))
-  const [cantidadJugadores, setCantidadJugadores] = useState(partida.nicknamesUnidos.length)
+  const [cantidadJugadores, setCantidadJugadores] = useState(partida.jugadoresUnidos.length)
+  const [coloresPartida, setColoresPartida] = useState(partida.colorPorNickname)
+  const [colorSeleccionado, setColorSeleccionado] = useState(partida.colorPorNickname[nickname] || '')
   const [modalUltimoJugadorAbierto, setModalUltimoJugadorAbierto] = useState(false)
+  const [modalCancelacionAbierto, setModalCancelacionAbierto] = useState(false)
+  const modalCancelacionMostradoRef = useRef(false)
   const [mensaje, setMensaje] = useState('')
   const [mensajeCopia, setMensajeCopia] = useState('')
   const [saliendo, setSaliendo] = useState(false)
@@ -45,6 +51,39 @@ function SalaDeEspera({ partida, onVolver }) {
     } catch {
       setMensajeCopia('No se pudo copiar automáticamente; selecciona el código.')
     }
+  }
+
+  /*
+   * Entradas: ninguna.
+   * Salidas: abre una sola vez el aviso de cancelación, moviendo el foco fuera del fondo.
+   * Restricciones: se ejecuta cuando el temporizador local o el servidor detectan la expiración.
+   * Objetivo: evitar ocultar con aria-hidden un botón de fondo que aún conserve el foco.
+   */
+  const mostrarAvisoCancelacion = useCallback(() => {
+    if (modalCancelacionMostradoRef.current) return
+
+    Utilidades.quitarFocoActivo()
+    modalCancelacionMostradoRef.current = true
+    setModalCancelacionAbierto(true)
+  }, [])
+
+  /*
+   * Entradas: color hexadecimal elegido en la paleta.
+   * Salidas: reserva el color en el servidor y actualiza los colores visibles.
+   * Restricciones: el jugador debe pertenecer a la sala y el color debe seguir libre.
+   * Objetivo: asignar un color único a la serpiente del jugador.
+   */
+  async function seleccionarColor(color) {
+    setMensaje('')
+    const respuesta = await PartidaApi.seleccionarColor(partida.codigo, color)
+
+    if (!respuesta.valido) {
+      setMensaje(respuesta.mensaje || 'No se pudo reservar ese color.')
+      return
+    }
+
+    setColoresPartida(respuesta.partida.colorPorNickname)
+    setColorSeleccionado(respuesta.partida.colorPorNickname[nickname])
   }
 
   /*
@@ -77,10 +116,11 @@ function SalaDeEspera({ partida, onVolver }) {
    * Entradas: ninguna.
    * Salidas: abre la advertencia si el jugador es el último; en otro caso ejecuta la salida.
    * Restricciones: la cantidad de jugadores se mantiene con las actualizaciones de la sala.
-   * Objetivo: advertir antes de que la salida del último jugador elimine la partida.
+   * Objetivo: advertir si la salida del último jugador eliminará la partida.
    */
   function solicitarRetiro() {
     if (cantidadJugadores <= 1) {
+      Utilidades.quitarFocoActivo()
       setModalUltimoJugadorAbierto(true)
       return
     }
@@ -90,31 +130,57 @@ function SalaDeEspera({ partida, onVolver }) {
 
   useEffect(() => {
     const intervalo = window.setInterval(() => {
-      setSegundosRestantes(calcularSegundosRestantes(partida.fechaExpiracion))
+      const restantes = calcularSegundosRestantes(partida.fechaExpiracion)
+      setSegundosRestantes(restantes)
+
+      if (restantes === 0) {
+        window.clearInterval(intervalo)
+        mostrarAvisoCancelacion()
+      }
     }, 1000)
 
     return () => window.clearInterval(intervalo)
-  }, [partida.fechaExpiracion])
+  }, [partida.fechaExpiracion, mostrarAvisoCancelacion])
 
   useEffect(() => {
     let componenteActivo = true
 
-    function actualizarPartidas(partidasActualizadas) {
-      if (!componenteActivo) return
+    /*
+     * Entradas: resumen de partida enviado por el servidor mediante Socket.IO.
+     * Salidas: actualiza la cantidad de jugadores y los colores asociados a la sala actual.
+     * Restricciones: solo procesa el resumen si el componente sigue activo y el código coincide con esta partida.
+     * Objetivo: reflejar en vivo los cambios de jugadores y colores en la sala de espera.
+     */
+    function actualizarSala(partidaActualizada) {
+      if (!componenteActivo || partidaActualizada.codigo !== partida.codigo) return
 
-      const partidaActualizada = partidasActualizadas.find((elemento) => elemento.codigo === partida.codigo)
-      if (partidaActualizada) {
-        setCantidadJugadores(partidaActualizada.cantidadJugadoresUnidos)
-      }
+      setCantidadJugadores(partidaActualizada.cantidadJugadoresUnidos)
+      setColoresPartida(partidaActualizada.colorPorNickname)
+      setColorSeleccionado(partidaActualizada.colorPorNickname[nickname] || '')
     }
 
-    PartidaApi.suscribirListaPartidas(actualizarPartidas)
+    /*
+     * Entradas: datos del evento de cancelación enviado por el servidor.
+     * Salidas: abre el modal de cancelación cuando el evento corresponde a esta partida.
+     * Restricciones: el componente debe seguir activo y el código recibido debe coincidir con la partida actual.
+     * Objetivo: informar al jugador cuando vence el tiempo de espera.
+     */
+    function informarCancelacionPartida(datosCancelacion) {
+      if (!componenteActivo || datosCancelacion.codigo !== partida.codigo) return
+      mostrarAvisoCancelacion()
+    }
+
+    PartidaApi.escucharActualizacionSala(actualizarSala)
+    PartidaApi.escucharCancelacionPartida(informarCancelacionPartida)
 
     return () => {
       componenteActivo = false
-      PartidaApi.desuscribirListaPartidas(actualizarPartidas)
+      PartidaApi.dejarDeEscucharActualizacionSala(actualizarSala)
+      PartidaApi.dejarDeEscucharCancelacionPartida(informarCancelacionPartida)
     }
-  }, [partida.codigo])
+  }, [partida.codigo, nickname, mostrarAvisoCancelacion])
+
+  const paletaColores = partida.paletaColores
 
   const minutos = String(Math.floor(segundosRestantes / 60)).padStart(2, '0')
   const segundos = String(segundosRestantes % 60).padStart(2, '0')
@@ -134,6 +200,32 @@ function SalaDeEspera({ partida, onVolver }) {
       <Typography component="p" className="temporizador-sala-espera">
         Tiempo para iniciar: <span>{minutos}:{segundos}</span>
       </Typography>
+      <Box className="paleta-sala-espera" aria-label="Colores de serpiente">
+        <Typography component="p" className="instruccion-color-sala">
+          {colorSeleccionado ? 'Color de tu serpiente' : 'Elige el color de tu serpiente'}
+        </Typography>
+        <Box className="opciones-color-sala">
+          {paletaColores.map((color) => {
+            const colorOcupadoPorOtro = Object.entries(coloresPartida).some(
+              ([nicknameJugador, colorJugador]) => nicknameJugador !== nickname && colorJugador === color,
+            )
+
+            return (
+              <Button
+                key={color}
+                className={`muestra-color-sala ${colorSeleccionado === color ? 'color-sala-elegido' : ''}`}
+                style={{ '--color-serpiente': color }}
+                aria-label={`Elegir color ${color}`}
+                title={colorOcupadoPorOtro ? 'Color ocupado' : color}
+                disabled={colorOcupadoPorOtro}
+                onClick={() => seleccionarColor(color)}
+              >
+                {colorOcupadoPorOtro && <BlockIcon className="icono-color-ocupado" />}
+              </Button>
+            )
+          })}
+        </Box>
+      </Box>
       {mensajeCopia && <Typography component="p" className="mensaje-sala-espera">{mensajeCopia}</Typography>}
       {mensaje && <Alert severity="error">{mensaje}</Alert>}
       <Button
@@ -156,6 +248,17 @@ function SalaDeEspera({ partida, onVolver }) {
         </Button>
         <Button className="boton-juego" variant="contained" onClick={retirarseDeLaSala} disabled={saliendo}>
           Retirarme
+        </Button>
+      </Modal>
+
+      <Modal
+        abierto={modalCancelacionAbierto}
+        titulo="Partida cancelada"
+        mensaje="Se agotó el tiempo de espera y la partida fue cancelada."
+        onCerrar={onVolver}
+      >
+        <Button className="boton-juego" variant="contained" onClick={onVolver}>
+          Volver al menú
         </Button>
       </Modal>
     </Box>

@@ -63,6 +63,62 @@
   font-size: 20px;
 }
 
+.paleta-sala-espera {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.instruccion-color-sala.MuiTypography-root {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 10px;
+}
+
+.opciones-color-sala {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+
+.muestra-color-sala.MuiButton-root {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 2px solid #ffffff80;
+  border-radius: 50%;
+  background-color: var(--color-serpiente);
+}
+
+.muestra-color-sala.MuiButton-root:hover {
+  background-color: var(--color-serpiente);
+  filter: brightness(1.2);
+}
+
+.muestra-color-sala.MuiButton-root.color-sala-elegido {
+  outline: 3px solid #0ed145;
+  outline-offset: 3px;
+}
+
+.muestra-color-sala.MuiButton-root.Mui-disabled {
+  border-color: #ff5252;
+  background-color: var(--color-serpiente);
+  filter: none;
+  opacity: 1;
+}
+
+.muestra-color-sala .icono-color-ocupado,
+.muestra-color-sala.MuiButton-root.Mui-disabled .icono-color-ocupado {
+  color: #ff5252;
+  font-size: 20px;
+  filter: drop-shadow(0 0 2px #000000);
+}
+
 .mensaje-sala-espera.MuiTypography-root {
   margin: 0;
   color: var(--texto-secundario);

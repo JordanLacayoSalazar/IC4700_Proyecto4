@@ -9,6 +9,7 @@ import crearPartidaImagen from '../assets/crear_partida.png'
 import unirsePartidaImagen from '../assets/unirse_partida.png'
 import verRankingImagen from '../assets/ver_ranking.png'
 import Modal from '../components/Modal.jsx'
+import Utilidades from '../utils/Utilidades.js'
 import CrearPartida from './CrearPartida.jsx'
 import UnirsePartida from './UnirsePartida.jsx'
 import './styles/MenuPrincipal.css'
@@ -150,7 +151,10 @@ function MenuPrincipal({ nickname, onSalir }) {
           className="boton-juego boton-salir"
           variant="outlined"
           startIcon={<LogoutIcon />}
-          onClick={() => setModalSalidaAbierto(true)}
+          onClick={() => {
+            Utilidades.quitarFocoActivo()
+            setModalSalidaAbierto(true)
+          }}
           whileHover={{
             backgroundColor: '#0ed145',
             borderColor: '#4bfa839e',
@@ -260,7 +264,7 @@ function MenuPrincipal({ nickname, onSalir }) {
                   }}
                 >
                   {opcionActivaId === '01' ? (
-                    <CrearPartida onVolver={iniciarRetornoAlMenu} />
+                    <CrearPartida nickname={nickname} onVolver={iniciarRetornoAlMenu} />
                   ) : opcionActivaId === '02' ? (
                     <UnirsePartida nickname={nickname} onVolver={iniciarRetornoAlMenu} />
                   ) : (

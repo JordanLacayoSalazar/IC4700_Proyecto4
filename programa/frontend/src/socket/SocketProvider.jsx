@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import SocketClient from './SocketClient.js'
+import SocketContext from './SocketContext.js'
 
 // SocketContext actúa como el canal de comunicación global que permite distribuir el estado de la
 // conexión a cualquier pantalla de la aplicación
-const SocketContext = createContext()
 
 /*
  * Entradas: componentes de React que necesitan consultar la conexion del servidor.
@@ -14,10 +14,12 @@ const SocketContext = createContext()
  */
 export function SocketProvider({ children }) {
   const [conectado, setConectado] = useState(SocketClient.estaConectado())
+  const [versionConexion, setVersionConexion] = useState(0)
 
   useEffect(() => {
     function onConectar() {
       setConectado(true)
+      setVersionConexion((versionActual) => versionActual + 1)
     }
 
     function onDesconectar() {
@@ -46,7 +48,7 @@ export function SocketProvider({ children }) {
 
   // useMemo evita renderizados innecesarios en todos los componentes consumidores del contexto
   // al mantener la misma referencia del objeto mientras el estado de conexión no varíe.
-  const valorContexto = useMemo(() => ({ conectado }), [conectado])
+  const valorContexto = useMemo(() => ({ conectado, versionConexion }), [conectado, versionConexion])
 
   return (
     // .Provider es un componente especial que React crea automáticamente dentro de SocketContext.
@@ -55,18 +57,4 @@ export function SocketProvider({ children }) {
       {children}
     </SocketContext.Provider>
   )
-}
-
-/*
- * Entradas: ninguna. Se obtiene del contexto establecido por SocketProvider.
- * Salidas: objeto con el estado conectado del socket.
- * Restricciones: solo se puede llamar desde un componente descendiente de SocketProvider.
- * Objetivo: permitir que las paginas consulten el estado de la conexion sin registrar sus propios escuchadores.
- */
-export function useSocket() {
-  const contextoSocket = useContext(SocketContext)
-  if (!contextoSocket) {
-    throw new Error('useSocket debe utilizarse dentro de SocketProvider.')
-  }
-  return contextoSocket
 }
