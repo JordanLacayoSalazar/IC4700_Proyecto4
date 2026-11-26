@@ -46,6 +46,22 @@
   text-transform: none;
 }
 
+.boton-entrar-sala.MuiButton-root {
+  min-height: 46px;
+  min-width: 220px;
+  border: 1px solid var(--verde-borde-fuerte);
+  background-color: var(--verde-acento);
+  color: #061009;
+  font-size: 12px;
+  text-transform: none;
+}
+
+.boton-entrar-sala.MuiButton-root.Mui-disabled {
+  border-color: #5b665e;
+  background-color: #242925;
+  color: #7e8981;
+}
+
 .boton-copiar-sala.MuiButton-root:hover,
 .boton-volver-sala.MuiButton-root:hover {
   background-color: var(--verde-acento);

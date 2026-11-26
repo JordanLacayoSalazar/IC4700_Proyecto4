@@ -42,6 +42,36 @@ export default class PartidaApi {
   }
 
   /*
+   * Entradas: código de la partida que se encuentra completa.
+   * Salidas: promesa con el tablero generado por el servidor.
+   * Restricciones: todos los jugadores deben pertenecer a la sala y tener un color seleccionado.
+   * Objetivo: solicitar la carga centralizada del tablero para implementar RF-09 y RF-10.
+   */
+  static entrarAPartida(codigoPartida) {
+    return this.emitirConRespuesta('partida:entrar', { codigoPartida })
+  }
+
+  /*
+   * Entradas: función que procesará el tablero compartido.
+   * Salidas: registra la escucha del evento de carga del juego.
+   * Restricciones: listener debe ser una función.
+   * Objetivo: permitir que todos los participantes cambien simultáneamente a la vista del tablero.
+   */
+  static escucharCargaJuego(listener) {
+    SocketClient.escucharEvento('partida:juego:cargada', listener)
+  }
+
+  /*
+   * Entradas: listener registrado previamente.
+   * Salidas: elimina la escucha del evento de carga del juego.
+   * Restricciones: listener debe ser la misma referencia usada al registrarlo.
+   * Objetivo: evitar actualizar componentes que ya no estén montados.
+   */
+  static dejarDeEscucharCargaJuego(listener) {
+    SocketClient.apagarEscuchaEvento('partida:juego:cargada', listener)
+  }
+
+  /*
    * Entradas: función que procesará el aviso de una partida cancelada.
    * Salidas: registra la función para escuchar cancelaciones Socket.IO.
    * Restricciones: listener debe ser una función.

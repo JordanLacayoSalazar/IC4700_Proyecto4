@@ -4,6 +4,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import BlockIcon from '@mui/icons-material/Block'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import Modal from '../components/Modal.jsx'
+import TableroJuego from '../components/TableroJuego.jsx'
 import PartidaApi from '../api/PartidaApi.js'
 import Utilidades from '../utils/Utilidades.js'
 import './styles/SalaDeEspera.css'
@@ -37,6 +38,8 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
   const [mensaje, setMensaje] = useState('')
   const [mensajeCopia, setMensajeCopia] = useState('')
   const [saliendo, setSaliendo] = useState(false)
+  const [tableroCargado, setTableroCargado] = useState(null)
+  const [entrando, setEntrando] = useState(false)
 
   /*
    * Entradas: ninguna.
@@ -84,6 +87,31 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
 
     setColoresPartida(respuesta.partida.colorPorNickname)
     setColorSeleccionado(respuesta.partida.colorPorNickname[nickname])
+  }
+
+  /*
+   * Entradas: ninguna.
+   * Salidas: solicita al servidor cargar el tablero y recibe el resultado compartido.
+   * Restricciones: la sala debe estar llena y todos los jugadores deben tener un color.
+   * Objetivo: ejecutar RF-09 desde el botón Entrar una vez completada la sala.
+   */
+  async function entrarAlJuego() {
+    setEntrando(true)
+    setMensaje('')
+
+    try {
+      const respuesta = await PartidaApi.entrarAPartida(partida.codigo)
+      if (!respuesta.valido) {
+        setMensaje(respuesta.mensaje || 'No se pudo cargar el tablero.')
+        return
+      }
+
+      setTableroCargado(respuesta.tablero)
+    } catch {
+      setMensaje('No se pudo conectar con el servidor para cargar el tablero.')
+    } finally {
+      setEntrando(false)
+    }
   }
 
   /*
@@ -170,20 +198,45 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       mostrarAvisoCancelacion()
     }
 
+    /*
+     * Entradas: tablero emitido por el servidor para una partida.
+     * Salidas: cambia la sala de espera al tablero compartido si corresponde.
+     * Restricciones: el código recibido debe coincidir con la partida actual.
+     * Objetivo: sincronizar RF-09 para que todos los participantes carguen el tablero al mismo tiempo.
+     */
+    function cargarTableroCompartido(datosJuego) {
+      if (!componenteActivo || datosJuego.codigo !== partida.codigo) return
+      setTableroCargado(datosJuego.tablero)
+    }
+
     PartidaApi.escucharActualizacionSala(actualizarSala)
     PartidaApi.escucharCancelacionPartida(informarCancelacionPartida)
+    PartidaApi.escucharCargaJuego(cargarTableroCompartido)
 
     return () => {
       componenteActivo = false
       PartidaApi.dejarDeEscucharActualizacionSala(actualizarSala)
       PartidaApi.dejarDeEscucharCancelacionPartida(informarCancelacionPartida)
+      PartidaApi.dejarDeEscucharCargaJuego(cargarTableroCompartido)
     }
   }, [partida.codigo, nickname, mostrarAvisoCancelacion])
 
   const paletaColores = partida.paletaColores
 
+  const todosTienenColor = Object.values(coloresPartida).every((color) => Boolean(color))
+  const puedeEntrar = cantidadJugadores === partida.cantidadJugadores && todosTienenColor
+
   const minutos = String(Math.floor(segundosRestantes / 60)).padStart(2, '0')
   const segundos = String(segundosRestantes % 60).padStart(2, '0')
+
+  if (tableroCargado) {
+    return (
+      <TableroJuego
+        tablero={tableroCargado}
+        codigoPartida={partida.codigo}
+      />
+    )
+  }
 
   return (
     <Box className="sala-espera">
@@ -228,6 +281,14 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       </Box>
       {mensajeCopia && <Typography component="p" className="mensaje-sala-espera">{mensajeCopia}</Typography>}
       {mensaje && <Alert severity="error">{mensaje}</Alert>}
+      <Button
+        className="boton-juego boton-entrar-sala"
+        variant="contained"
+        onClick={entrarAlJuego}
+        disabled={!puedeEntrar || entrando}
+      >
+        {entrando ? 'Cargando tablero...' : puedeEntrar ? 'Entrar' : 'Esperando jugadores'}
+      </Button>
       <Button
         className="boton-juego boton-volver-sala"
         startIcon={<ArrowBackIcon />}

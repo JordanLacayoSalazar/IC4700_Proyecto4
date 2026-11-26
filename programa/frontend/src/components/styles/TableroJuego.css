@@ -1,0 +1,43 @@
+.vista-tablero-juego {
+  display: flex;
+  width: min(100%, 760px);
+  max-height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: auto;
+  padding: clamp(12px, 3vw, 24px);
+  color: var(--texto-principal);
+  overflow: hidden;
+}
+
+.vista-tablero-juego h2,
+.vista-tablero-juego p {
+  margin: 0;
+  font-family: 'Pixel Emulator', sans-serif;
+  text-align: center;
+}
+
+.vista-tablero-juego h2 {
+  color: var(--verde-acento);
+  letter-spacing: 0.12em;
+}
+
+.vista-tablero-juego p {
+  color: var(--texto-secundario);
+  font-size: 10px;
+}
+
+.contenedor-tablero-juego {
+  width: min(72vh, calc(100vw - 48px), 680px);
+  aspect-ratio: 1;
+  border: 2px solid var(--verde-borde-fuerte);
+  background: #101510;
+  box-shadow: 0 14px 38px #00000066;
+}
+
+.contenedor-tablero-juego canvas {
+  display: block;
+  max-width: 100%;
+  image-rendering: pixelated;
+}

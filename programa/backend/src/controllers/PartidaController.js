@@ -46,6 +46,7 @@ export default class PartidaController {
         socket.on('partida:sala:salir', this.salirDeSalaEspera.bind(this, socket))
         socket.on('partida:lista:solicitar', this.suscribirListaPartidas.bind(this, socket))
         socket.on('partida:lista:dejar', this.desuscribirListaPartidas.bind(this, socket))
+        socket.on('partida:entrar', this.entrarAPartida.bind(this, socket))
     }
 
     /*
@@ -71,12 +72,15 @@ export default class PartidaController {
      * Restricciones: solo clientes con nickname reservado pueden crear partidas.
      * Objetivo: Delegar la creación al servicio PartidaManager.
      */
-    crearPartida(socket, datosPartida, acuseRecibo) {
+    async crearPartida(socket, datosPartida, acuseRecibo) {
         // Por seguridad, se verifica si ya tiene nickname
         const nicknameAnfitrion = this.verificarNicknameReservado(socket, acuseRecibo)
         if (!nicknameAnfitrion) return
 
         const respuesta = this.partidaManager.crearPartida(datosPartida, nicknameAnfitrion)
+        if (respuesta.valido) {
+            await socket.join(`partida:${respuesta.partida.codigo}`)
+        }
         this.responder(acuseRecibo, respuesta)
     }
 
@@ -86,11 +90,14 @@ export default class PartidaController {
      * Restricciones: el socket debe tener un nickname reservado y la partida debe tener cupo.
      * Objetivo: delegar la unión al PartidaManager y responder al cliente solicitante.
      */
-    unirseAPartida(socket, solicitud, acuseRecibo) {
+    async unirseAPartida(socket, solicitud, acuseRecibo) {
         const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
         if (!nickname) return
 
         const respuesta = this.partidaManager.unirseAPartida(solicitud.codigoPartida, nickname)
+        if (respuesta.valido) {
+            await socket.join(`partida:${solicitud.codigoPartida}`)
+        }
         this.responder(acuseRecibo, respuesta)
     }
 
@@ -109,6 +116,30 @@ export default class PartidaController {
             nickname,
             solicitud.color,
         )
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
+     * Entradas: socket solicitante, código de partida y acuse de respuesta.
+     * Salidas: tablero generado o error de validación; lo comparte con todos los miembros de la sala.
+     * Restricciones: la partida debe estar llena, todos deben tener color y el nickname debe pertenecer a ella.
+     * Objetivo: implementar RF-09 al cargar el tablero único para todos los jugadores cuando entra el juego.
+     */
+    async entrarAPartida(socket, solicitud, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const codigoPartida = solicitud && solicitud.codigoPartida
+        await socket.join(`partida:${codigoPartida}`)
+        const respuesta = this.partidaManager.entrarAPartida(codigoPartida, nickname)
+
+        if (respuesta.valido) {
+            this.io.to(`partida:${respuesta.codigo}`).emit('partida:juego:cargada', {
+                codigo: respuesta.codigo,
+                tablero: respuesta.tablero,
+            })
+        }
+
         this.responder(acuseRecibo, respuesta)
     }
 

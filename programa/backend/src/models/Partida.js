@@ -10,6 +10,7 @@ export default class Partida {
     estado
     fechaCreacion
     fechaExpiracion
+    tablero
 
     /*
      * Entradas: código único, configuración de juego y nickname del creador.
@@ -29,5 +30,6 @@ export default class Partida {
         this.estado = 'esperando'
         this.fechaCreacion = new Date().toISOString()
         this.fechaExpiracion = new Date(Date.now() + tiempoExpiracionSegundos * 1000).toISOString()
+        this.tablero = null
     }
 }

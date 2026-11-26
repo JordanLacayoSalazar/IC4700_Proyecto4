@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto'
 import Partida from '../models/Partida.js'
 import ValidadorEntradas from '../utils/ValidadorEntradas.js'
+import Tablero from '../game/Tablero.js'
 
 export default class PartidaManager {
     configuracion
@@ -445,5 +446,70 @@ export default class PartidaManager {
         }
 
         throw new Error('No se pudo generar un código único para la partida.')
+    }
+
+    /*
+     * Entradas: código de partida y nickname que solicita cargar el juego.
+     * Salidas: resultado válido con tablero serializado o error autorizado.
+     * Restricciones: la partida debe estar llena, tener colores asignados y seguir esperando.
+     * Objetivo: implementar RF-09 y habilitar RF-10 al convertir una sala completa en tablero.
+     */
+    entrarAPartida(codigo, nickname) {
+        const partida = this.partidas.get(codigo)
+        if (!partida) {
+            return { valido: false, mensaje: 'La partida ya no está disponible para entrar.' }
+        }
+
+        if (!partida.nicknamesUnidos.includes(nickname)) {
+            return { valido: false, mensaje: 'No formas parte de esta partida.' }
+        }
+
+        if (partida.estado === 'iniciada' && partida.tablero) {
+            return {
+                valido: true,
+                codigo: partida.codigo,
+                tablero: partida.tablero.serializar(),
+            }
+        }
+
+        if (partida.estado !== 'esperando') {
+            return { valido: false, mensaje: 'La partida no está disponible para cargar el tablero.' }
+        }
+
+        if (partida.nicknamesUnidos.length !== partida.cantidadJugadores) {
+            return { valido: false, mensaje: 'Aún faltan jugadores para entrar al tablero.' }
+        }
+
+        const jugadoresSinColor = partida.nicknamesUnidos.filter(
+            (jugador) => partida.colorPorNickname.get(jugador) === null,
+        )
+        if (jugadoresSinColor.length > 0) {
+            return { valido: false, mensaje: 'Todos los jugadores deben elegir un color.' }
+        }
+
+        if (!partida.tablero) {
+            const jugadoresConColor = {}
+            for (const jugador of partida.nicknamesUnidos) {
+                jugadoresConColor[jugador] = { color: partida.colorPorNickname.get(jugador) }
+            }
+
+            partida.tablero = new Tablero(
+                partida.cantidadJugadores,
+                jugadoresConColor,
+                this.configuracion.juego.celdasPorJugador,
+            )
+            partida.estado = 'iniciada'
+
+            const temporizador = this.partidasTemporizadoresExpiracion.get(codigo)
+            if (temporizador) clearTimeout(temporizador)
+            this.partidasTemporizadoresExpiracion.delete(codigo)
+            this.notificarCambioPartidas()
+        }
+
+        return {
+            valido: true,
+            codigo: partida.codigo,
+            tablero: partida.tablero.serializar(),
+        }
     }
 }
