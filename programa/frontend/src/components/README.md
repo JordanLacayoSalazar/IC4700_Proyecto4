@@ -7,4 +7,7 @@ Contiene componentes reutilizables JSX que se utilizan en diferentes partes de l
 Dibuja en un `canvas` el tablero cuadrado recibido desde el servidor y ajusta su resolución al
 tamaño visible del contenedor. Muestra las serpientes y los alimentos iniciales, permite que el
 jugador confirme que está listo con `U` y presenta la cuenta regresiva compartida por el servidor.
-Las flechas solo envían cambios de dirección cuando el estado recibido indica que la partida inició.
+Las flechas solo envían cambios de dirección cuando el estado recibido indica que la partida inició;
+el cliente dibuja las posiciones que el servidor actualiza a la frecuencia configurada (RF-13).
+También muestra el contador de alimentos consumidos por cada jugador y los alimentos nuevos
+generados por el servidor (RF-14).

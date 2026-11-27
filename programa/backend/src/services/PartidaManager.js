@@ -441,9 +441,9 @@ export default class PartidaManager {
 
     /*
      * Entradas: código de la partida cuya cuenta regresiva terminó.
-     * Salidas: actualiza y publica el tablero en movimiento a la frecuencia configurada.
+     * Salidas: actualiza y publica el tablero con la frecuencia configurada en movimientosPorSegundo.
      * Restricciones: solo inicia si la partida continúa en cuenta regresiva.
-     * Objetivo: habilitar el movimiento después de la cuenta regresiva centralizada de RF-12.
+     * Objetivo: iniciar el movimiento autoritativo RF-13 al terminar la cuenta regresiva de RF-12.
      */
     iniciarMovimiento(codigo) {
         const partida = this.partidas.get(codigo)
@@ -454,6 +454,7 @@ export default class PartidaManager {
         partida.inicioEn = null
         this.notificarEstadoJuego(partida)
 
+        const intervaloMilisegundos = 1000 / this.configuracion.juego.movimientosPorSegundo
         const intervaloMovimiento = setInterval(() => {
             const partidaActual = this.partidas.get(codigo)
             if (!partidaActual || partidaActual.estadoJuego !== 'enCurso') {
@@ -464,7 +465,7 @@ export default class PartidaManager {
 
             partidaActual.tablero.avanzar()
             this.notificarEstadoJuego(partidaActual)
-        }, 1000 / this.configuracion.juego.movimientosPorSegundo)
+        }, intervaloMilisegundos)
         this.partidasIntervalosMovimiento.set(codigo, intervaloMovimiento)
     }
 

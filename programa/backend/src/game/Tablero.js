@@ -10,7 +10,7 @@ export default class Tablero {
      * Entradas: cantidad de jugadores y mapa de colores por nickname.
      * Salidas: tablero cuadrado de 11n x 11n con serpientes y un alimento por jugador.
      * Restricciones: cantidadJugadores debe ser positiva y el mapa debe incluir los participantes.
-     * Objetivo: representar el área de juego centralizada en el servidor para RF-10 y RF-11.
+     * Objetivo: representar el área de juego centralizada en el servidor para RF-10, RF-11 y RF-14.
      */
     constructor(cantidadJugadores, jugadores, celdasPorJugador) {
         this.celdasPorJugador = celdasPorJugador
@@ -37,6 +37,7 @@ export default class Tablero {
                 color: jugadores[nickname]?.color || null,
                 cuerpo: [celda],
                 direccion: direccionesValidas[randomInt(direccionesValidas.length)],
+                alimentosComidos: 0,
             }
         }
 
@@ -48,8 +49,8 @@ export default class Tablero {
     /*
      * Entradas: conjunto de identificadores de celdas ya ocupadas.
      * Salidas: una celda aleatoria libre que se agrega al conjunto.
-     * Restricciones: debe quedar al menos una celda libre en el tablero.
-     * Objetivo: evitar colisiones entre serpientes y alimentos iniciales.
+     * Restricciones: retorna null si todas las celdas están ocupadas.
+     * Objetivo: ubicar serpientes y alimentos en celdas que no estén ocupadas.
      */
     obtenerCeldaLibre(posicionesUsadas) {
         const celdasLibres = []
@@ -61,6 +62,8 @@ export default class Tablero {
             }
         }
 
+        if (celdasLibres.length === 0) return null
+
         const celda = celdasLibres[randomInt(celdasLibres.length)]
         posicionesUsadas.add(this.claveCelda(celda.fila, celda.columna))
         return celda
@@ -68,11 +71,13 @@ export default class Tablero {
 
     /*
      * Entradas: ninguna.
-     * Salidas: avanza una celda las serpientes en su dirección vigente.
+     * Salidas: avanza serpientes, crece al comer e incorpora alimentos en celdas libres.
      * Restricciones: la dirección de cada serpiente se actualiza mediante cambiarDireccion.
-     * Objetivo: iniciar el movimiento sincronizado del tablero al terminar la cuenta regresiva de RF-12.
+     * Objetivo: resolver movimiento RF-13 y consumo de alimentos RF-14 en el servidor.
      */
     avanzar() {
+        let alimentosConsumidos = 0
+
         for (const serpiente of Object.values(this.serpientes)) {
             const cabeza = serpiente.cuerpo[0]
             const nuevaCabeza = {
@@ -89,7 +94,37 @@ export default class Tablero {
                 continue
             }
 
-            serpiente.cuerpo = [nuevaCabeza, ...serpiente.cuerpo.slice(0, -1)]
+            const indiceAlimento = this.alimentos.findIndex(
+                (alimento) => alimento.fila === nuevaCabeza.fila
+                    && alimento.columna === nuevaCabeza.columna,
+            )
+            serpiente.cuerpo.unshift(nuevaCabeza)
+
+            if (indiceAlimento >= 0) {
+                this.alimentos.splice(indiceAlimento, 1)
+                serpiente.alimentosComidos += 1
+                alimentosConsumidos += 1
+            } else {
+                serpiente.cuerpo.pop()
+            }
+        }
+
+        if (alimentosConsumidos > 0) {
+            const posicionesUsadas = new Set()
+            for (const serpiente of Object.values(this.serpientes)) {
+                for (const celda of serpiente.cuerpo) {
+                    posicionesUsadas.add(this.claveCelda(celda.fila, celda.columna))
+                }
+            }
+            for (const alimento of this.alimentos) {
+                posicionesUsadas.add(this.claveCelda(alimento.fila, alimento.columna))
+            }
+
+            for (let indice = 0; indice < alimentosConsumidos; indice += 1) {
+                const alimento = this.obtenerCeldaLibre(posicionesUsadas)
+                if (!alimento) break
+                this.alimentos.push(alimento)
+            }
         }
     }
 
@@ -125,7 +160,7 @@ export default class Tablero {
 
     /*
      * Entradas: ninguna.
-     * Salidas: objeto seguro con las dimensiones, serpientes y alimentos iniciales.
+     * Salidas: objeto seguro con las dimensiones, serpientes, contadores y alimentos.
      * Restricciones: ninguna.
      * Objetivo: enviar al frontend únicamente los datos necesarios para dibujar el tablero.
      */
@@ -139,6 +174,7 @@ export default class Tablero {
                     {
                         color: serpiente.color,
                         cuerpo: serpiente.cuerpo.map((celda) => ({ ...celda })),
+                        alimentosComidos: serpiente.alimentosComidos,
                     },
                 ]),
             ),

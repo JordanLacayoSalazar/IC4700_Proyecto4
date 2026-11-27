@@ -7,7 +7,7 @@ import './styles/TableroJuego.css'
  * Entradas: tablero serializado por el servidor y código de partida.
  * Salidas: canvas cuadrado con serpientes, alimentos y estado de inicio coordinado.
  * Restricciones: el tablero debe incluir un tamaño positivo y posiciones válidas.
- * Objetivo: dibujar RF-10/RF-11 y ofrecer los controles sincronizados de RF-12.
+ * Objetivo: dibujar RF-10/RF-11/RF-14 y ofrecer controles RF-12/RF-13.
  */
 function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantidadJugadores }) {
   const contenedorRef = useRef(null)
@@ -162,6 +162,13 @@ function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantid
       <Typography component="p">
         Tablero: {tablero.tamano} x {tablero.tamano} celdas
       </Typography>
+      <Box className="puntajes-tablero-juego" aria-label="Contador de alimentos consumidos">
+        {Object.entries(tablero.serpientes).map(([nicknameJugador, serpiente]) => (
+          <Typography component="p" key={nicknameJugador}>
+            {nicknameJugador}: {serpiente.alimentosComidos} alimentos
+          </Typography>
+        ))}
+      </Box>
       {estadoJuego === 'esperandoListos' && (
         <>
           <Typography component="p" role="status">
