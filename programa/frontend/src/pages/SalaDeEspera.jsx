@@ -40,6 +40,12 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
   const [saliendo, setSaliendo] = useState(false)
   const [tableroCargado, setTableroCargado] = useState(null)
   const [entrando, setEntrando] = useState(false)
+  const [objetivoPartida, setObjetivoPartida] = useState({
+    tipoJuego: partida.tipoJuego,
+    valorObjetivo: partida.valorObjetivo,
+    fechaFinJuego: null,
+    tiempoRestanteSegundos: null,
+  })
 
   /*
    * Entradas: ninguna.
@@ -107,6 +113,7 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       }
 
       setTableroCargado(respuesta.tablero)
+      setObjetivoPartida(respuesta.objetivoPartida)
     } catch {
       setMensaje('No se pudo conectar con el servidor para cargar el tablero.')
     } finally {
@@ -207,6 +214,7 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
     function cargarTableroCompartido(datosJuego) {
       if (!componenteActivo || datosJuego.codigo !== partida.codigo) return
       setTableroCargado(datosJuego.tablero)
+      setObjetivoPartida(datosJuego.objetivoPartida)
     }
 
     PartidaApi.escucharActualizacionSala(actualizarSala)
@@ -236,6 +244,7 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
         codigoPartida={partida.codigo}
         nickname={nickname}
         cantidadJugadores={partida.cantidadJugadores}
+        objetivoPartida={objetivoPartida}
       />
     )
   }

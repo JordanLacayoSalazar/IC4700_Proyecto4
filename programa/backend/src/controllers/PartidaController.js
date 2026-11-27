@@ -140,6 +140,7 @@ export default class PartidaController {
             this.io.to(`partida:${respuesta.codigo}`).emit('partida:juego:cargada', {
                 codigo: respuesta.codigo,
                 tablero: respuesta.tablero,
+                objetivoPartida: respuesta.objetivoPartida,
             })
         }
 

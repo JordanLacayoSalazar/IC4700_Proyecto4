@@ -40,6 +40,7 @@ export default class Tablero {
                 cuerpo: [celda],
                 direccion: direccionesValidas[randomInt(direccionesValidas.length)],
                 alimentosComidos: 0,
+                venenosComidos: 0,
                 detenidaPorColision: false,
                 inmovilizadaHasta: null,
                 eliminada: false,
@@ -218,6 +219,7 @@ export default class Tablero {
 
             if (indiceVeneno >= 0) {
                 this.venenos.splice(indiceVeneno, 1)
+                serpiente.venenosComidos += 1
                 serpiente.cuerpo.splice(-configuracionJuego.veneno.penalizacionLargoSerpiente)
                 serpiente.inmovilizadaHasta = instanteActual
                     + configuracionJuego.veneno.inmovilizacionSegundosSerpiente * 1000
@@ -352,6 +354,7 @@ export default class Tablero {
                         color: serpiente.color,
                         cuerpo: serpiente.cuerpo.map((celda) => ({ ...celda })),
                         alimentosComidos: serpiente.alimentosComidos,
+                        venenosComidos: serpiente.venenosComidos,
                         detenidaPorColision: serpiente.detenidaPorColision,
                         inmovilizadaHasta: serpiente.inmovilizadaHasta,
                         eliminada: serpiente.eliminada,

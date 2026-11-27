@@ -1,6 +1,6 @@
 .vista-tablero-juego {
   display: flex;
-  width: min(100%, 760px);
+  width: min(100%, 980px);
   max-height: 100%;
   flex-direction: column;
   align-items: center;
@@ -30,28 +30,94 @@
 
 .puntajes-tablero-juego {
   display: flex;
-  max-width: 100%;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 14px;
+  flex-direction: column;
 }
 
-.puntajes-tablero-juego > section {
+.zona-tablero-juego {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  width: 100%;
+  min-height: 0;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 16px;
 }
 
 .contenedor-tablero-juego {
-  width: min(72vh, calc(100vw - 48px), 680px);
+  width: min(72vh, calc(100vw - 340px), 680px);
+  min-width: 0;
+  flex: 0 1 auto;
   aspect-ratio: 1;
   border: 2px solid var(--verde-borde-fuerte);
   background: #101510;
   box-shadow: 0 14px 38px #00000066;
 }
 
+.panel-info-tablero-juego {
+  width: 220px;
+  max-height: min(72vh, 680px);
+  box-sizing: border-box;
+  flex: 0 0 220px;
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--verde-borde-fuerte);
+  background: #101510;
+  box-shadow: 0 14px 38px #00000044;
+}
+
+.panel-info-tablero-juego h3,
+.panel-info-tablero-juego h4 {
+  margin: 0 0 10px;
+  color: var(--verde-acento);
+  font-family: 'Pixel Emulator', sans-serif;
+  text-align: center;
+}
+
+.fila-puntaje-jugador {
+  padding: 8px 0;
+  border-top: 1px solid #2e3a32;
+}
+
+.nombre-jugador-tablero {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--texto-principal);
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 11px;
+}
+
+.muestra-color-jugador-tablero {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  border: 1px solid #ffffff99;
+}
+
 .contenedor-tablero-juego canvas {
   display: block;
   max-width: 100%;
   image-rendering: pixelated;
+}
+
+@media (max-width: 760px) {
+  .vista-tablero-juego {
+    width: min(100%, 760px);
+  }
+
+  .zona-tablero-juego {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .contenedor-tablero-juego {
+    width: min(72vh, calc(100vw - 48px), 680px);
+    flex: 0 0 auto;
+  }
+
+  .panel-info-tablero-juego {
+    width: min(100%, 680px);
+    max-height: 240px;
+    flex-basis: auto;
+  }
 }

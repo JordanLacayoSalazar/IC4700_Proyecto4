@@ -4,15 +4,34 @@ import PartidaApi from '../api/PartidaApi.js'
 import './styles/TableroJuego.css'
 
 /*
+ * Entradas: segundos restantes calculados por el servidor.
+ * Salidas: texto en formato minutos:segundos.
+ * Restricciones: recibe un entero igual o mayor que cero.
+ * Objetivo: presentar el tiempo de juego de manera legible para RF-17.
+ */
+function formatearTiempo(segundos) {
+  const minutos = Math.floor(segundos / 60)
+  const segundosRestantes = segundos % 60
+  return `${String(minutos).padStart(2, '0')}:${String(segundosRestantes).padStart(2, '0')}`
+}
+
+/*
  * Entradas: tablero serializado por el servidor y código de partida.
  * Salidas: canvas cuadrado con serpientes, alimentos y estado de inicio coordinado.
  * Restricciones: el tablero debe incluir un tamaño positivo y posiciones válidas.
- * Objetivo: dibujar RF-10/RF-11/RF-14 a RF-16 y ofrecer controles RF-12/RF-13.
+ * Objetivo: dibujar RF-10 a RF-18, incluyendo el panel sincronizado de partida.
  */
-function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantidadJugadores }) {
+function TableroJuego({
+  tablero: tableroInicial,
+  codigoPartida,
+  nickname,
+  cantidadJugadores,
+  objetivoPartida: objetivoInicial,
+}) {
   const contenedorRef = useRef(null)
   const canvasRef = useRef(null)
   const [tablero, setTablero] = useState(tableroInicial)
+  const [objetivoPartida, setObjetivoPartida] = useState(objetivoInicial)
   const [estadoJuego, setEstadoJuego] = useState('esperandoListos')
   const [jugadoresListos, setJugadoresListos] = useState([])
   const [inicioEn, setInicioEn] = useState(null)
@@ -26,6 +45,7 @@ function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantid
       setJugadoresListos(datosJuego.jugadoresListos)
       setInicioEn(datosJuego.inicioEn)
       if (datosJuego.tablero) setTablero(datosJuego.tablero)
+      if (datosJuego.objetivoPartida) setObjetivoPartida(datosJuego.objetivoPartida)
     }
 
     PartidaApi.escucharEstadoJuego(actualizarEstado)
@@ -179,24 +199,6 @@ function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantid
       <Typography component="p">
         Tablero: {tablero.tamano} x {tablero.tamano} celdas
       </Typography>
-      <Box className="puntajes-tablero-juego" aria-label="Contador de alimentos consumidos">
-        {Object.entries(tablero.serpientes).map(([nicknameJugador, serpiente]) => {
-          return (
-            <Box key={nicknameJugador} component="section">
-              <Typography component="p">
-                {nicknameJugador}: {serpiente.alimentosComidos} alimentos
-              </Typography>
-              {serpiente.eliminada && <Typography component="p">Eliminada</Typography>}
-              {!serpiente.eliminada && serpiente.detenidaPorColision && (
-                <Typography component="p">Detenida por choque; pulsa una flecha.</Typography>
-              )}
-              {!serpiente.eliminada && serpiente.inmovilizadaHasta && (
-                <Typography component="p">Inmovilizada por veneno.</Typography>
-              )}
-            </Box>
-          )
-        })}
-      </Box>
       {estadoJuego === 'esperandoListos' && (
         <>
           <Typography component="p" role="status">
@@ -228,11 +230,53 @@ function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantid
         </Typography>
       )}
       {mensajeError && <Alert severity="error">{mensajeError}</Alert>}
-      <Box ref={contenedorRef} className="contenedor-tablero-juego">
-        <canvas
-          ref={canvasRef}
-          aria-label={`Tablero de ${tablero.tamano} por ${tablero.tamano} celdas, con alimentos y veneno`}
-        />
+      <Box className="zona-tablero-juego">
+        <Box ref={contenedorRef} className="contenedor-tablero-juego">
+          <canvas
+            ref={canvasRef}
+            aria-label={`Tablero de ${tablero.tamano} por ${tablero.tamano} celdas, con alimentos y veneno`}
+          />
+        </Box>
+        <Box component="aside" className="panel-info-tablero-juego" aria-label="Estado de la partida">
+          <Typography component="h3">Estado de la partida</Typography>
+          {objetivoPartida.tipoJuego === 'tiempo' ? (
+            <Typography component="p">
+              {objetivoPartida.tiempoRestanteSegundos === null
+                ? `Duración: ${objetivoPartida.valorObjetivo} min`
+                : `Tiempo restante: ${formatearTiempo(objetivoPartida.tiempoRestanteSegundos)}`}
+            </Typography>
+          ) : (
+            <Typography component="p">
+              Meta de largo: {objetivoPartida.valorObjetivo} celdas
+            </Typography>
+          )}
+          <Typography component="h4">Jugadores</Typography>
+          <Box className="puntajes-tablero-juego" aria-label="Estadísticas de jugadores">
+            {Object.entries(tablero.serpientes).map(([nicknameJugador, serpiente]) => (
+              <Box key={nicknameJugador} className="fila-puntaje-jugador">
+                <Box className="nombre-jugador-tablero">
+                  <Box
+                    component="span"
+                    className="muestra-color-jugador-tablero"
+                    style={{ backgroundColor: serpiente.color || '#ffffff' }}
+                    aria-hidden="true"
+                  />
+                  <Typography component="span">{nicknameJugador}</Typography>
+                </Box>
+                <Typography component="p">Comida: {serpiente.alimentosComidos}</Typography>
+                <Typography component="p">Veneno: {serpiente.venenosComidos}</Typography>
+                <Typography component="p">Largo: {serpiente.cuerpo.length}</Typography>
+                {serpiente.eliminada && <Typography component="p">Eliminada</Typography>}
+                {!serpiente.eliminada && serpiente.detenidaPorColision && (
+                  <Typography component="p">Detenida por choque; pulsa una flecha.</Typography>
+                )}
+                {!serpiente.eliminada && serpiente.inmovilizadaHasta && (
+                  <Typography component="p">Inmovilizada por veneno.</Typography>
+                )}
+              </Box>
+            ))}
+          </Box>
+        </Box>
       </Box>
     </Box>
   )

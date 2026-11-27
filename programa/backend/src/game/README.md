@@ -23,3 +23,8 @@ de celdas de la cola y quedan detenidas hasta recibir otra flecha; si se quedan 
 eliminadas (RF-15). El veneno aparece hasta el máximo configurado y se reubica con el mismo intervalo
 de `juego.veneno.intervaloAparicionSegundos`. Al tocarlo, la serpiente pierde la cantidad configurada
 de celdas y queda inmóvil durante el tiempo configurado (RF-16).
+
+Las instantáneas de estado incluyen el objetivo seleccionado (tiempo o largo), el tiempo restante
+calculado por el servidor y los contadores individuales de comida y veneno consumidos (RF-17).
+El tablero serializa el nickname, color, largo actual y estadísticas de cada serpiente para que el
+cliente presente un panel junto al juego (RF-18).

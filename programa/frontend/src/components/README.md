@@ -12,4 +12,5 @@ el cliente dibuja las posiciones que el servidor actualiza a la frecuencia confi
 También muestra el contador de alimentos consumidos por cada jugador y los alimentos nuevos
 generados por el servidor (RF-14). Dibuja el veneno, identifica serpientes detenidas por choque,
 inmovilizadas o eliminadas, y muestra el cierre de la partida cuando no quedan serpientes activas
-(RF-15/RF-16).
+(RF-15/RF-16). El panel lateral presenta el tiempo restante o largo meta, y por jugador su nombre,
+color de serpiente, largo y cantidades de comida y veneno consumidos (RF-17/RF-18).

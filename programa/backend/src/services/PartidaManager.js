@@ -81,8 +81,26 @@ export default class PartidaManager {
             jugadoresListos: [...partida.jugadoresListos],
             cantidadJugadores: partida.cantidadJugadores,
             inicioEn: partida.inicioEn,
+            objetivoPartida: this.crearObjetivoPartida(partida),
             tablero: partida.tablero.serializar(),
         })
+    }
+
+    /*
+     * Entradas: partida con su tipo de juego, valor objetivo y posible instante límite.
+     * Salidas: objetivo sincronizado y tiempo restante calculado por el servidor.
+     * Restricciones: para partidas de largo, tiempoRestanteSegundos queda null.
+     * Objetivo: enviar a todos los clientes los datos necesarios para RF-17.
+     */
+    crearObjetivoPartida(partida) {
+        return {
+            tipoJuego: partida.tipoJuego,
+            valorObjetivo: partida.valorObjetivo,
+            fechaFinJuego: partida.fechaFinJuego,
+            tiempoRestanteSegundos: partida.fechaFinJuego
+                ? Math.max(0, Math.ceil((partida.fechaFinJuego - Date.now()) / 1000))
+                : null,
+        }
     }
 
     /*
@@ -453,6 +471,9 @@ export default class PartidaManager {
 
         partida.estadoJuego = 'enCurso'
         partida.inicioEn = null
+        partida.fechaFinJuego = partida.tipoJuego === 'tiempo'
+            ? Date.now() + partida.valorObjetivo * 60 * 1000
+            : null
         this.notificarEstadoJuego(partida)
 
         const intervaloMilisegundos = 1000 / this.configuracion.juego.movimientosPorSegundo
@@ -636,6 +657,7 @@ export default class PartidaManager {
                 valido: true,
                 codigo: partida.codigo,
                 tablero: partida.tablero.serializar(),
+                objetivoPartida: this.crearObjetivoPartida(partida),
             }
         }
 
@@ -677,6 +699,7 @@ export default class PartidaManager {
             valido: true,
             codigo: partida.codigo,
             tablero: partida.tablero.serializar(),
+            objetivoPartida: this.crearObjetivoPartida(partida),
         }
     }
 }

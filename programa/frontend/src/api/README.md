@@ -15,3 +15,5 @@ el control y la sincronización de inicio de RF-12, además de los movimientos a
 Las actualizaciones del tablero incluyen alimentos nuevos y contadores de consumo para RF-14.
 El estado Socket.IO también incluye colisiones, eliminaciones, inmovilización y posiciones del veneno
 para RF-15 y RF-16.
+Cada actualización entrega el objetivo/tiempo restante y los datos de identificación y consumo de
+cada jugador para RF-17 y RF-18.

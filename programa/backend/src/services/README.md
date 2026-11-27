@@ -27,3 +27,10 @@ El servidor carga y valida `config.json` al arrancar mediante la clase `ConfigMa
 ## NicknameManager
 
 Valida, consulta, reserva y libera nicknames usando identificadores de socket. Mantiene las reservas en memoria. `NicknameController` se encarga de conectar los eventos (mensajes con nombre) con el servicio.
+
+## PartidaManager
+
+Coordina el estado autoritativo de cada partida, los intervalos de movimiento y la publicación del
+tablero. En partidas por tiempo calcula y comparte el tiempo restante; en partidas por largo comparte
+el largo meta. Sus instantáneas incluyen también colores y contadores de comida y veneno por jugador
+(RF-17/RF-18).
