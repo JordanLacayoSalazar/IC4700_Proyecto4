@@ -234,6 +234,8 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       <TableroJuego
         tablero={tableroCargado}
         codigoPartida={partida.codigo}
+        nickname={nickname}
+        cantidadJugadores={partida.cantidadJugadores}
       />
     )
   }

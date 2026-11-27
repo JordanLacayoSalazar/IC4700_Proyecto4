@@ -72,6 +72,46 @@ export default class PartidaApi {
   }
 
   /*
+   * Entradas: código de partida del jugador que presiona U.
+   * Salidas: acuse con el estado de preparación o la cuenta regresiva iniciada.
+   * Restricciones: requiere conexión activa y que el jugador pertenezca a la partida.
+   * Objetivo: enviar al servidor la confirmación de listo de RF-12.
+   */
+  static marcarJugadorListo(codigoPartida) {
+    return this.emitirConRespuesta('partida:juego:listo', { codigoPartida })
+  }
+
+  /*
+   * Entradas: código de partida y dirección cardinal seleccionada.
+   * Salidas: acuse con el resultado del cambio de dirección.
+   * Restricciones: el servidor solo aplica direcciones cuando el juego está en curso.
+   * Objetivo: enviar los controles al servidor sin permitir movimiento previo a RF-12.
+   */
+  static cambiarDireccion(codigoPartida, direccion) {
+    return this.emitirConRespuesta('partida:juego:direccion', { codigoPartida, direccion })
+  }
+
+  /*
+   * Entradas: función que procesará los cambios del estado del juego.
+   * Salidas: registra la escucha de preparación, cuenta regresiva e instantáneas de tablero.
+   * Restricciones: listener debe ser una función.
+   * Objetivo: reflejar en vivo el estado de juego coordinado por el servidor.
+   */
+  static escucharEstadoJuego(listener) {
+    SocketClient.escucharEvento('partida:juego:estado', listener)
+  }
+
+  /*
+   * Entradas: listener registrado previamente.
+   * Salidas: elimina la escucha de cambios del juego.
+   * Restricciones: listener debe ser la misma referencia usada al registrarlo.
+   * Objetivo: evitar actualizar componentes que ya no estén montados.
+   */
+  static dejarDeEscucharEstadoJuego(listener) {
+    SocketClient.apagarEscuchaEvento('partida:juego:estado', listener)
+  }
+
+  /*
    * Entradas: función que procesará el aviso de una partida cancelada.
    * Salidas: registra la función para escuchar cancelaciones Socket.IO.
    * Restricciones: listener debe ser una función.

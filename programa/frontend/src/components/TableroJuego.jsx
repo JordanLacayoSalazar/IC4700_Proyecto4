@@ -1,16 +1,82 @@
-import { useEffect, useRef } from 'react'
-import { Box, Typography } from '@mui/material'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Alert, Box, Button, Typography } from '@mui/material'
+import PartidaApi from '../api/PartidaApi.js'
 import './styles/TableroJuego.css'
 
 /*
  * Entradas: tablero serializado por el servidor y código de partida.
- * Salidas: canvas cuadrado con la matriz, su cuadrícula y las serpientes iniciales.
+ * Salidas: canvas cuadrado con serpientes, alimentos y estado de inicio coordinado.
  * Restricciones: el tablero debe incluir un tamaño positivo y posiciones válidas.
- * Objetivo: dibujar el tablero 11n x 11n en el cliente de acuerdo con RF-10.
+ * Objetivo: dibujar RF-10/RF-11 y ofrecer los controles sincronizados de RF-12.
  */
-function TableroJuego({ tablero, codigoPartida }) {
+function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantidadJugadores }) {
   const contenedorRef = useRef(null)
   const canvasRef = useRef(null)
+  const [tablero, setTablero] = useState(tableroInicial)
+  const [estadoJuego, setEstadoJuego] = useState('esperandoListos')
+  const [jugadoresListos, setJugadoresListos] = useState([])
+  const [inicioEn, setInicioEn] = useState(null)
+  const [segundosCuentaRegresiva, setSegundosCuentaRegresiva] = useState(0)
+  const [mensajeError, setMensajeError] = useState('')
+
+  useEffect(() => {
+    function actualizarEstado(datosJuego) {
+      if (datosJuego.codigo !== codigoPartida) return
+      setEstadoJuego(datosJuego.estado)
+      setJugadoresListos(datosJuego.jugadoresListos)
+      setInicioEn(datosJuego.inicioEn)
+      if (datosJuego.tablero) setTablero(datosJuego.tablero)
+    }
+
+    PartidaApi.escucharEstadoJuego(actualizarEstado)
+    return () => PartidaApi.dejarDeEscucharEstadoJuego(actualizarEstado)
+  }, [codigoPartida])
+
+  useEffect(() => {
+    if (estadoJuego !== 'cuentaRegresiva' || !inicioEn) return undefined
+
+    function actualizarCuentaRegresiva() {
+      setSegundosCuentaRegresiva(Math.max(0, Math.ceil((inicioEn - Date.now()) / 1000)))
+    }
+
+    actualizarCuentaRegresiva()
+    const intervalo = window.setInterval(actualizarCuentaRegresiva, 100)
+    return () => window.clearInterval(intervalo)
+  }, [estadoJuego, inicioEn])
+
+  const marcarListo = useCallback(async () => {
+    setMensajeError('')
+    const respuesta = await PartidaApi.marcarJugadorListo(codigoPartida)
+    if (!respuesta.valido) {
+      setMensajeError(respuesta.mensaje || 'No se pudo confirmar que estás listo.')
+    }
+  }, [codigoPartida])
+
+  useEffect(() => {
+    function manejarTecla(evento) {
+      if (evento.repeat) return
+      if (evento.key.toLowerCase() === 'u' && estadoJuego === 'esperandoListos') {
+        evento.preventDefault()
+        marcarListo()
+        return
+      }
+
+      const direcciones = {
+        ArrowUp: 'arriba',
+        ArrowDown: 'abajo',
+        ArrowLeft: 'izquierda',
+        ArrowRight: 'derecha',
+      }
+      const direccion = direcciones[evento.key]
+      if (direccion && estadoJuego === 'enCurso') {
+        evento.preventDefault()
+        PartidaApi.cambiarDireccion(codigoPartida, direccion)
+      }
+    }
+
+    window.addEventListener('keydown', manejarTecla)
+    return () => window.removeEventListener('keydown', manejarTecla)
+  }, [codigoPartida, estadoJuego, marcarListo])
 
   useEffect(() => {
     const contenedor = contenedorRef.current
@@ -69,6 +135,19 @@ function TableroJuego({ tablero, codigoPartida }) {
           )
         }
       }
+
+      contexto.fillStyle = '#ff4b3e'
+      for (const alimento of tablero.alimentos || []) {
+        contexto.beginPath()
+        contexto.arc(
+          (alimento.columna + 0.5) * tamanoCelda,
+          (alimento.fila + 0.5) * tamanoCelda,
+          tamanoCelda * 0.36,
+          0,
+          Math.PI * 2,
+        )
+        contexto.fill()
+      }
     }
 
     dibujar()
@@ -83,6 +162,32 @@ function TableroJuego({ tablero, codigoPartida }) {
       <Typography component="p">
         Tablero: {tablero.tamano} x {tablero.tamano} celdas
       </Typography>
+      {estadoJuego === 'esperandoListos' && (
+        <>
+          <Typography component="p" role="status">
+            Listos: {jugadoresListos.length} / {cantidadJugadores}. Presiona U para prepararte.
+          </Typography>
+          <Button
+            className="boton-juego"
+            variant="contained"
+            onClick={marcarListo}
+            disabled={jugadoresListos.includes(nickname)}
+          >
+            {jugadoresListos.includes(nickname) ? 'Estás listo' : 'Estoy listo (U)'}
+          </Button>
+        </>
+      )}
+      {estadoJuego === 'cuentaRegresiva' && (
+        <Typography component="p" role="status" aria-live="polite">
+          ¡Todos listos! La partida inicia en {segundosCuentaRegresiva}
+        </Typography>
+      )}
+      {estadoJuego === 'enCurso' && (
+        <Typography component="p" role="status">
+          Partida en curso. Usa las flechas para dirigir tu serpiente.
+        </Typography>
+      )}
+      {mensajeError && <Alert severity="error">{mensajeError}</Alert>}
       <Box ref={contenedorRef} className="contenedor-tablero-juego">
         <canvas ref={canvasRef} aria-label={`Tablero cuadrado de ${tablero.tamano} por ${tablero.tamano} celdas`} />
       </Box>

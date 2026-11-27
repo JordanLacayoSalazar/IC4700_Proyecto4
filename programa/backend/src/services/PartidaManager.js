@@ -7,8 +7,11 @@ export default class PartidaManager {
     configuracion
     partidas = new Map() // Ej: { 'ABC123' => ObjPartida }
     partidasTemporizadoresExpiracion = new Map()
+    partidasTemporizadoresInicio = new Map()
+    partidasIntervalosMovimiento = new Map()
     notificadorCambios = null
     notificadorExpiracion = null
+    notificadorEstadoJuego = null
 
     /*
      * Entradas: configuración validada desde config.json.
@@ -41,6 +44,16 @@ export default class PartidaManager {
     }
 
     /*
+     * Entradas: función que publica cambios del estado del juego.
+     * Salidas: registra el notificador utilizado por el controlador Socket.IO.
+     * Restricciones: notificador debe ser una función.
+     * Objetivo: mantener la coordinación de la partida en el servicio sin acoplarlo al transporte.
+     */
+    registrarNotificadorEstadoJuego(notificador) {
+        this.notificadorEstadoJuego = notificador
+    }
+
+    /*
      * Entradas: ninguna.
      * Salidas: invoca el notificador registrado con el código modificado, si existe.
      * Restricciones: ninguna.
@@ -50,6 +63,25 @@ export default class PartidaManager {
         if (typeof this.notificadorCambios === 'function') {
             this.notificadorCambios(codigoPartida)
         }
+    }
+
+    /*
+     * Entradas: partida cuya preparación, inicio o movimiento cambió.
+     * Salidas: emite el estado del juego a través del notificador registrado.
+     * Restricciones: la partida debe tener un tablero.
+     * Objetivo: distribuir un estado autoritativo a todos los participantes de la partida.
+     */
+    notificarEstadoJuego(partida) {
+        if (typeof this.notificadorEstadoJuego !== 'function' || !partida?.tablero) return
+
+        this.notificadorEstadoJuego(partida.codigo, {
+            codigo: partida.codigo,
+            estado: partida.estadoJuego,
+            jugadoresListos: [...partida.jugadoresListos],
+            cantidadJugadores: partida.cantidadJugadores,
+            inicioEn: partida.inicioEn,
+            tablero: partida.tablero.serializar(),
+        })
     }
 
     /*
@@ -358,6 +390,101 @@ export default class PartidaManager {
         this.partidasTemporizadoresExpiracion.delete(codigo)
         partida.estado = 'iniciada'
         this.notificarCambioPartidas()
+
+        return { valido: true }
+    }
+
+    /*
+     * Entradas: código de partida y nickname que confirma estar listo con la tecla U.
+     * Salidas: estado actualizado; al estar todos listos programa una cuenta regresiva compartida.
+     * Restricciones: el jugador debe pertenecer a la partida y el tablero debe estar cargado.
+     * Objetivo: iniciar RF-12 únicamente cuando todos los participantes estén preparados.
+     */
+    marcarJugadorListo(codigo, nickname) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'iniciada' || !partida.tablero) {
+            return { valido: false, mensaje: 'La partida no está lista para iniciar.' }
+        }
+        if (!partida.nicknamesUnidos.includes(nickname)) {
+            return { valido: false, mensaje: 'No formas parte de esta partida.' }
+        }
+        if (partida.estadoJuego !== 'esperandoListos') {
+            return {
+                valido: true,
+                estado: partida.estadoJuego,
+                jugadoresListos: [...partida.jugadoresListos],
+                cantidadJugadores: partida.cantidadJugadores,
+                inicioEn: partida.inicioEn,
+            }
+        }
+
+        partida.jugadoresListos.add(nickname)
+        if (partida.jugadoresListos.size === partida.cantidadJugadores) {
+            partida.estadoJuego = 'cuentaRegresiva'
+            partida.inicioEn = Date.now() + this.configuracion.juego.cuentaRegresivaSegundos * 1000
+            const temporizador = setTimeout(
+                this.iniciarMovimiento.bind(this, codigo),
+                this.configuracion.juego.cuentaRegresivaSegundos * 1000,
+            )
+            this.partidasTemporizadoresInicio.set(codigo, temporizador)
+        }
+
+        this.notificarEstadoJuego(partida)
+        return {
+            valido: true,
+            estado: partida.estadoJuego,
+            jugadoresListos: [...partida.jugadoresListos],
+            cantidadJugadores: partida.cantidadJugadores,
+            inicioEn: partida.inicioEn,
+        }
+    }
+
+    /*
+     * Entradas: código de la partida cuya cuenta regresiva terminó.
+     * Salidas: actualiza y publica el tablero en movimiento a la frecuencia configurada.
+     * Restricciones: solo inicia si la partida continúa en cuenta regresiva.
+     * Objetivo: habilitar el movimiento después de la cuenta regresiva centralizada de RF-12.
+     */
+    iniciarMovimiento(codigo) {
+        const partida = this.partidas.get(codigo)
+        this.partidasTemporizadoresInicio.delete(codigo)
+        if (!partida || partida.estadoJuego !== 'cuentaRegresiva') return
+
+        partida.estadoJuego = 'enCurso'
+        partida.inicioEn = null
+        this.notificarEstadoJuego(partida)
+
+        const intervaloMovimiento = setInterval(() => {
+            const partidaActual = this.partidas.get(codigo)
+            if (!partidaActual || partidaActual.estadoJuego !== 'enCurso') {
+                clearInterval(intervaloMovimiento)
+                this.partidasIntervalosMovimiento.delete(codigo)
+                return
+            }
+
+            partidaActual.tablero.avanzar()
+            this.notificarEstadoJuego(partidaActual)
+        }, 1000 / this.configuracion.juego.movimientosPorSegundo)
+        this.partidasIntervalosMovimiento.set(codigo, intervaloMovimiento)
+    }
+
+    /*
+     * Entradas: código, nickname y dirección cardinal enviada desde el cliente.
+     * Salidas: resultado de aplicar la dirección solo cuando el juego está en curso.
+     * Restricciones: direcciones inválidas y pulsaciones anteriores al inicio no alteran el tablero.
+     * Objetivo: mantener en el servidor las reglas de movimiento y descartar flechas prematuras.
+     */
+    cambiarDireccion(codigo, nickname, direccion) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || !partida.nicknamesUnidos.includes(nickname) || !partida.tablero) {
+            return { valido: false, mensaje: 'No formas parte de esta partida.' }
+        }
+        if (partida.estadoJuego !== 'enCurso') {
+            return { valido: true, ignorado: true }
+        }
+        if (!partida.tablero.cambiarDireccion(nickname, direccion)) {
+            return { valido: false, mensaje: 'La dirección recibida no es válida.' }
+        }
 
         return { valido: true }
     }

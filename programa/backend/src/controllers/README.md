@@ -12,3 +12,8 @@ Administra los eventos `partida:crear`, `partida:unirse`, `partida:color:selecci
 `partida:sala:salir`, `partida:entrar` y las suscripciones a partidas disponibles. El evento
 `partida:entrar` delega la creación del tablero en `PartidaManager` y comparte el tablero generado
 mediante `partida:juego:cargada` a todos los sockets que pertenecen a la sala.
+
+`partida:juego:listo` registra la confirmación de cada jugador; `PartidaManager` inicia la cuenta
+regresiva solo cuando todos están listos. `partida:juego:direccion` delega los controles y el servicio
+ignora las flechas antes del inicio. Los cambios de preparación y movimiento se comparten por
+`partida:juego:estado`.

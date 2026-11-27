@@ -11,6 +11,9 @@ export default class Partida {
     fechaCreacion
     fechaExpiracion
     tablero
+    estadoJuego = 'esperandoListos'
+    jugadoresListos = new Set()
+    inicioEn = null
 
     /*
      * Entradas: código único, configuración de juego y nickname del creador.

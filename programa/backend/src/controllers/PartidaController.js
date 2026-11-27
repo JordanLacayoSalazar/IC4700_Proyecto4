@@ -25,6 +25,7 @@ export default class PartidaController {
         this.io = io
         this.partidaManager.registrarNotificadorCambios(this.publicarCambioListaPartidas.bind(this))
         this.partidaManager.registrarNotificadorExpiracion(this.publicarCancelacionPartida.bind(this))
+        this.partidaManager.registrarNotificadorEstadoJuego(this.publicarEstadoJuego.bind(this))
         this.nicknameManager.registrarLimpiezaDePartidasAlLiberarNickname(
             this.partidaManager.liberarNicknameDePartidasEnEspera.bind(this.partidaManager),
         )
@@ -47,6 +48,8 @@ export default class PartidaController {
         socket.on('partida:lista:solicitar', this.suscribirListaPartidas.bind(this, socket))
         socket.on('partida:lista:dejar', this.desuscribirListaPartidas.bind(this, socket))
         socket.on('partida:entrar', this.entrarAPartida.bind(this, socket))
+        socket.on('partida:juego:listo', this.marcarJugadorListo.bind(this, socket))
+        socket.on('partida:juego:direccion', this.cambiarDireccion.bind(this, socket))
     }
 
     /*
@@ -144,6 +147,41 @@ export default class PartidaController {
     }
 
     /*
+     * Entradas: socket solicitante, código de partida y acuse de Socket.IO.
+     * Salidas: confirma la preparación y, cuando todos estén listos, comienza la cuenta regresiva compartida.
+     * Restricciones: solo se acepta a un nickname reservado que pertenezca a una partida cargada.
+     * Objetivo: coordinar RF-12 en el servidor a partir de la tecla U.
+     */
+    marcarJugadorListo(socket, solicitud, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const respuesta = this.partidaManager.marcarJugadorListo(
+            solicitud && solicitud.codigoPartida,
+            nickname,
+        )
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
+     * Entradas: socket solicitante, código de partida, dirección y acuse de Socket.IO.
+     * Salidas: confirma el cambio o descarta las flechas recibidas antes del inicio.
+     * Restricciones: solo se aceptan jugadores participantes y direcciones cardinales conocidas.
+     * Objetivo: aplicar los controles únicamente después del arranque autorizado por el servidor.
+     */
+    cambiarDireccion(socket, solicitud, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const respuesta = this.partidaManager.cambiarDireccion(
+            solicitud && solicitud.codigoPartida,
+            nickname,
+            solicitud && solicitud.direccion,
+        )
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
      * Entradas: socket solicitante y acuse de respuesta de Socket.IO.
      * Salidas: retira al nickname de las partidas en espera y confirma la operación.
      * Restricciones: requiere que el socket conserve un nickname reservado.
@@ -224,6 +262,17 @@ export default class PartidaController {
                 this.io.emit('partida:sala:actualizada', resumenPartida)
             }
         }
+    }
+
+    /*
+     * Entradas: código de partida y estado autoritativo actualizado por PartidaManager.
+     * Salidas: envía el estado del juego a todos los sockets de la sala.
+     * Restricciones: io debe haberse asignado en iniciar.
+     * Objetivo: sincronizar jugadores listos, cuenta regresiva y movimientos en RF-12.
+     */
+    publicarEstadoJuego(codigoPartida, estadoJuego) {
+        if (!this.io) return
+        this.io.to(`partida:${codigoPartida}`).emit('partida:juego:estado', estadoJuego)
     }
 
     /*
