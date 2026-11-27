@@ -16,3 +16,10 @@ quita la última, conservando el largo y siguiendo el trayecto de la cabeza. El 
 tablero actualizado a todos los participantes. Si una cabeza alcanza un alimento, conserva la cola
 en ese movimiento, aumenta el largo y el contador individual, y se genera comida nueva al azar en
 una celda libre (RF-14).
+
+En cada tick se calculan primero los destinos de las cabezas y se detectan bordes, cuerpos,
+destinos compartidos y choques frontales. Las serpientes que chocan pierden la cantidad configurada
+de celdas de la cola y quedan detenidas hasta recibir otra flecha; si se quedan sin celdas, son
+eliminadas (RF-15). El veneno aparece hasta el máximo configurado y se reubica con el mismo intervalo
+de `juego.veneno.intervaloAparicionSegundos`. Al tocarlo, la serpiente pierde la cantidad configurada
+de celdas y queda inmóvil durante el tiempo configurado (RF-16).

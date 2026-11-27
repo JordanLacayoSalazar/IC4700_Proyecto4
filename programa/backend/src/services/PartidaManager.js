@@ -9,6 +9,7 @@ export default class PartidaManager {
     partidasTemporizadoresExpiracion = new Map()
     partidasTemporizadoresInicio = new Map()
     partidasIntervalosMovimiento = new Map()
+    partidasIntervalosVeneno = new Map()
     notificadorCambios = null
     notificadorExpiracion = null
     notificadorEstadoJuego = null
@@ -441,9 +442,9 @@ export default class PartidaManager {
 
     /*
      * Entradas: código de la partida cuya cuenta regresiva terminó.
-     * Salidas: actualiza y publica el tablero con la frecuencia configurada en movimientosPorSegundo.
+     * Salidas: actualiza y publica el tablero, además de gestionar el intervalo de veneno.
      * Restricciones: solo inicia si la partida continúa en cuenta regresiva.
-     * Objetivo: iniciar el movimiento autoritativo RF-13 al terminar la cuenta regresiva de RF-12.
+     * Objetivo: coordinar movimiento RF-13, colisiones RF-15 y veneno RF-16 en el servidor.
      */
     iniciarMovimiento(codigo) {
         const partida = this.partidas.get(codigo)
@@ -463,10 +464,45 @@ export default class PartidaManager {
                 return
             }
 
-            partidaActual.tablero.avanzar()
+            partidaActual.tablero.avanzar(this.configuracion.juego)
+            if (!partidaActual.tablero.haySerpientesVivas()) {
+                partidaActual.estadoJuego = 'terminada'
+                this.detenerTemporizadoresJuego(codigo)
+                this.notificarEstadoJuego(partidaActual)
+                return
+            }
             this.notificarEstadoJuego(partidaActual)
         }, intervaloMilisegundos)
         this.partidasIntervalosMovimiento.set(codigo, intervaloMovimiento)
+
+        const intervaloVeneno = setInterval(() => {
+            const partidaActual = this.partidas.get(codigo)
+            if (!partidaActual || partidaActual.estadoJuego !== 'enCurso') {
+                clearInterval(intervaloVeneno)
+                this.partidasIntervalosVeneno.delete(codigo)
+                return
+            }
+
+            partidaActual.tablero.actualizarVenenos(this.configuracion.juego.veneno)
+            this.notificarEstadoJuego(partidaActual)
+        }, this.configuracion.juego.veneno.intervaloAparicionSegundos * 1000)
+        this.partidasIntervalosVeneno.set(codigo, intervaloVeneno)
+    }
+
+    /*
+     * Entradas: código de partida cuyos procesos periódicos deben detenerse.
+     * Salidas: cancela los intervalos de movimiento y veneno registrados para esa partida.
+     * Restricciones: limpia solo temporizadores existentes para el código recibido.
+     * Objetivo: liberar recursos cuando todos los jugadores quedan eliminados.
+     */
+    detenerTemporizadoresJuego(codigo) {
+        const intervaloMovimiento = this.partidasIntervalosMovimiento.get(codigo)
+        if (intervaloMovimiento) clearInterval(intervaloMovimiento)
+        this.partidasIntervalosMovimiento.delete(codigo)
+
+        const intervaloVeneno = this.partidasIntervalosVeneno.get(codigo)
+        if (intervaloVeneno) clearInterval(intervaloVeneno)
+        this.partidasIntervalosVeneno.delete(codigo)
     }
 
     /*
@@ -482,6 +518,9 @@ export default class PartidaManager {
         }
         if (partida.estadoJuego !== 'enCurso') {
             return { valido: true, ignorado: true }
+        }
+        if (partida.tablero.serpientes[nickname]?.eliminada) {
+            return { valido: false, mensaje: 'Tu serpiente fue eliminada.' }
         }
         if (!partida.tablero.cambiarDireccion(nickname, direccion)) {
             return { valido: false, mensaje: 'La dirección recibida no es válida.' }

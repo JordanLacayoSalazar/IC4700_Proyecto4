@@ -13,3 +13,5 @@ Proporciona operaciones de creación, unión, selección de color y entrada al j
 `partida:juego:listo`, `partida:juego:direccion` y `partida:juego:estado` exponen la preparación,
 el control y la sincronización de inicio de RF-12, además de los movimientos autoritativos de RF-13.
 Las actualizaciones del tablero incluyen alimentos nuevos y contadores de consumo para RF-14.
+El estado Socket.IO también incluye colisiones, eliminaciones, inmovilización y posiciones del veneno
+para RF-15 y RF-16.

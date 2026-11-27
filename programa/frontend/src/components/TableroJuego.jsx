@@ -7,7 +7,7 @@ import './styles/TableroJuego.css'
  * Entradas: tablero serializado por el servidor y código de partida.
  * Salidas: canvas cuadrado con serpientes, alimentos y estado de inicio coordinado.
  * Restricciones: el tablero debe incluir un tamaño positivo y posiciones válidas.
- * Objetivo: dibujar RF-10/RF-11/RF-14 y ofrecer controles RF-12/RF-13.
+ * Objetivo: dibujar RF-10/RF-11/RF-14 a RF-16 y ofrecer controles RF-12/RF-13.
  */
 function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantidadJugadores }) {
   const contenedorRef = useRef(null)
@@ -148,6 +148,23 @@ function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantid
         )
         contexto.fill()
       }
+
+      contexto.fillStyle = '#b14cff'
+      contexto.strokeStyle = '#f5eaff'
+      contexto.lineWidth = Math.max(1, tamanoCelda * 0.08)
+      for (const veneno of tablero.venenos || []) {
+        const centroX = (veneno.columna + 0.5) * tamanoCelda
+        const centroY = (veneno.fila + 0.5) * tamanoCelda
+        const radio = tamanoCelda * 0.38
+        contexto.beginPath()
+        contexto.moveTo(centroX, centroY - radio)
+        contexto.lineTo(centroX + radio, centroY)
+        contexto.lineTo(centroX, centroY + radio)
+        contexto.lineTo(centroX - radio, centroY)
+        contexto.closePath()
+        contexto.fill()
+        contexto.stroke()
+      }
     }
 
     dibujar()
@@ -163,11 +180,22 @@ function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantid
         Tablero: {tablero.tamano} x {tablero.tamano} celdas
       </Typography>
       <Box className="puntajes-tablero-juego" aria-label="Contador de alimentos consumidos">
-        {Object.entries(tablero.serpientes).map(([nicknameJugador, serpiente]) => (
-          <Typography component="p" key={nicknameJugador}>
-            {nicknameJugador}: {serpiente.alimentosComidos} alimentos
-          </Typography>
-        ))}
+        {Object.entries(tablero.serpientes).map(([nicknameJugador, serpiente]) => {
+          return (
+            <Box key={nicknameJugador} component="section">
+              <Typography component="p">
+                {nicknameJugador}: {serpiente.alimentosComidos} alimentos
+              </Typography>
+              {serpiente.eliminada && <Typography component="p">Eliminada</Typography>}
+              {!serpiente.eliminada && serpiente.detenidaPorColision && (
+                <Typography component="p">Detenida por choque; pulsa una flecha.</Typography>
+              )}
+              {!serpiente.eliminada && serpiente.inmovilizadaHasta && (
+                <Typography component="p">Inmovilizada por veneno.</Typography>
+              )}
+            </Box>
+          )
+        })}
       </Box>
       {estadoJuego === 'esperandoListos' && (
         <>
@@ -191,12 +219,20 @@ function TableroJuego({ tablero: tableroInicial, codigoPartida, nickname, cantid
       )}
       {estadoJuego === 'enCurso' && (
         <Typography component="p" role="status">
-          Partida en curso. Usa las flechas para dirigir tu serpiente.
+          Partida en curso. Usa las flechas para dirigir tu serpiente. El veneno es morado.
+        </Typography>
+      )}
+      {estadoJuego === 'terminada' && (
+        <Typography component="p" role="status">
+          Partida finalizada: todas las serpientes fueron eliminadas.
         </Typography>
       )}
       {mensajeError && <Alert severity="error">{mensajeError}</Alert>}
       <Box ref={contenedorRef} className="contenedor-tablero-juego">
-        <canvas ref={canvasRef} aria-label={`Tablero cuadrado de ${tablero.tamano} por ${tablero.tamano} celdas`} />
+        <canvas
+          ref={canvasRef}
+          aria-label={`Tablero de ${tablero.tamano} por ${tablero.tamano} celdas, con alimentos y veneno`}
+        />
       </Box>
     </Box>
   )

@@ -10,4 +10,6 @@ jugador confirme que está listo con `U` y presenta la cuenta regresiva comparti
 Las flechas solo envían cambios de dirección cuando el estado recibido indica que la partida inició;
 el cliente dibuja las posiciones que el servidor actualiza a la frecuencia configurada (RF-13).
 También muestra el contador de alimentos consumidos por cada jugador y los alimentos nuevos
-generados por el servidor (RF-14).
+generados por el servidor (RF-14). Dibuja el veneno, identifica serpientes detenidas por choque,
+inmovilizadas o eliminadas, y muestra el cierre de la partida cuando no quedan serpientes activas
+(RF-15/RF-16).

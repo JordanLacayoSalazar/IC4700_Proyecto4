@@ -16,4 +16,4 @@ mediante `partida:juego:cargada` a todos los sockets que pertenecen a la sala.
 `partida:juego:listo` registra la confirmación de cada jugador; `PartidaManager` inicia la cuenta
 regresiva solo cuando todos están listos. `partida:juego:direccion` delega los controles y el servicio
 ignora las flechas antes del inicio. Los cambios de preparación y movimiento se comparten por
-`partida:juego:estado`.
+`partida:juego:estado`, que también distribuye colisiones, eliminaciones y actualizaciones de veneno.

@@ -28,6 +28,20 @@
   font-size: 10px;
 }
 
+.puntajes-tablero-juego {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+}
+
+.puntajes-tablero-juego > section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .contenedor-tablero-juego {
   width: min(72vh, calc(100vw - 48px), 680px);
   aspect-ratio: 1;
