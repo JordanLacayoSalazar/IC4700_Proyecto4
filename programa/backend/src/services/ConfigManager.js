@@ -38,6 +38,22 @@ export default class ConfigManager {
         this.verificarColores(configuracion.colores)
         this.verificarCapacidadJugadores(configuracion.salaDeEspera, configuracion.colores)
         this.verificarTematicas(configuracion.tematicas)
+        this.verificarBaseDatos(configuracion.baseDatos)
+    }
+
+    /*
+     * Entradas: objeto de configuración baseDatos.
+     * Salidas: lanza un error si los nombres están vacíos o el límite no es un entero positivo.
+     * Restricciones: debe contener nombre, coleccionPartidas y limiteHistorial.
+     * Objetivo: validar los parámetros de almacenamiento del historial de partidas.
+     */
+    static verificarBaseDatos(baseDatos) {
+        for (const propiedad of ['nombre', 'coleccionPartidas']) {
+            if (typeof baseDatos[propiedad] !== 'string' || baseDatos[propiedad].trim() === '') {
+                throw new Error(`"baseDatos.${propiedad}" debe ser un texto no vacío.`)
+            }
+        }
+        this.verificarEnteroPositivo(baseDatos.limiteHistorial, 'baseDatos.limiteHistorial')
     }
 
     /*
@@ -47,7 +63,7 @@ export default class ConfigManager {
      * Objetivo: comprobar que existan todas las secciones antes de validarlas.
      */
     static verificarSeccionesRequeridas(configuracion) {
-        const seccionesRequeridas = ['nickname', 'salaDeEspera', 'juego', 'colores', 'tematicas']
+        const seccionesRequeridas = ['nickname', 'salaDeEspera', 'juego', 'colores', 'tematicas', 'baseDatos']
         for (const seccion of seccionesRequeridas) {
             if (!(seccion in configuracion)) {
                 throw new Error(`Falta la sección "${seccion}" en config.json.`)
@@ -62,7 +78,7 @@ export default class ConfigManager {
      * Objetivo: asegurar que las secciones con propiedades anidadas puedan consultarse.
      */
     static verificarObjetosPrincipales(configuracion) {
-        for (const seccion of ['nickname', 'salaDeEspera', 'juego']) {
+        for (const seccion of ['nickname', 'salaDeEspera', 'juego', 'baseDatos']) {
             if (!validadorEntradas.esObjetoJSON(configuracion[seccion])) {
                 throw new Error(`La sección "${seccion}" debe ser un objeto JSON.`)
             }

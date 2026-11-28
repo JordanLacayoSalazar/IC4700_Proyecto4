@@ -1,0 +1,127 @@
+.panel-ranking {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid var(--verde-borde);
+  border-radius: 14px;
+  background: #0e110fdc;
+  color: var(--texto-principal);
+  backdrop-filter: blur(5px);
+}
+
+.panel-ranking .MuiTypography-root,
+.panel-ranking .MuiButton-root,
+.panel-ranking .MuiAlert-root {
+  font-family: 'Pixel Emulator', sans-serif;
+}
+
+.encabezado-ranking {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.encabezado-ranking h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--texto-principal);
+  font-size: clamp(18px, 3vw, 24px);
+}
+
+.encabezado-ranking h2 .MuiSvgIcon-root {
+  color: var(--verde-acento);
+}
+
+.encabezado-ranking p {
+  margin: 0;
+  color: var(--texto-secundario);
+  font-size: 11px;
+}
+
+.volver-ranking.MuiButton-root {
+  align-self: flex-start;
+  padding-left: 0;
+  color: var(--verde-acento);
+}
+
+.estado-ranking {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 120px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--texto-secundario);
+  font-size: 11px;
+  text-align: center;
+}
+
+.estado-ranking .MuiCircularProgress-root {
+  color: var(--verde-acento);
+}
+
+.contenedor-tabla-ranking {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  border: 1px solid var(--borde-sutil);
+  border-radius: 11px;
+}
+
+.tabla-ranking {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.tabla-ranking th,
+.tabla-ranking td {
+  padding: 11px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla-ranking thead th {
+  position: sticky;
+  top: 0;
+  background: #121a14;
+  color: var(--verde-acento);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--verde-borde);
+}
+
+.tabla-ranking tbody tr:nth-child(odd) {
+  background: #090c0a;
+}
+
+.tabla-ranking tbody tr:nth-child(even) {
+  background: #121713;
+}
+
+.tabla-ranking tbody tr:hover {
+  background: #0ed1451f;
+}
+
+.tabla-ranking td {
+  color: var(--texto-principal);
+}
+
+.tabla-ranking td:first-child {
+  color: var(--texto-tenue);
+}
+
+.codigo-ranking {
+  letter-spacing: 0.08em;
+}

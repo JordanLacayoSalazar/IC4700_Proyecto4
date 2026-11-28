@@ -8,6 +8,8 @@ import NicknameManager from './services/NicknameManager.js'
 import NicknameController from './controllers/NicknameController.js'
 import PartidaManager from './services/PartidaManager.js'
 import PartidaController from './controllers/PartidaController.js'
+import RepositorioPartidas from './services/RepositorioPartidas.js'
+import RankingController from './controllers/RankingController.js'
 
 class Servidor {
     app
@@ -21,21 +23,54 @@ class Servidor {
     partidaController
     puerto
     direccionPublica
+    repositorioPartidas
+    rankingController
 
     /*
      * Entradas: ninguna.
-     * Salidas: prepara y pone en marcha el servidor HTTP, Socket.IO y el gestor de nicknames.
+     * Salidas: prepara y pone en marcha el servidor HTTP, Socket.IO, la base de datos y los controladores.
      * Restricciones: requiere que config.json sea válido y que FRONTEND_URL corresponda al cliente.
      * Objetivo: iniciar el backend y aceptar conexiones HTTP y Socket.IO.
      */
-    iniciar() {
+    async iniciar() {
         this.crearApp()
         this.cargarConfiguracion()
+        await this.conectarBaseDatos()
         this.crearServidorHttp()
         this.configurarSocket()
         this.configurarControladorNickname()
         this.configurarControladorPartidas()
+        this.configurarControladorRanking()
         this.iniciarEscucha()
+    }
+
+    /*
+     * Entradas: ninguna. Lee MONGODB_URI del entorno.
+     * Salidas: repositorio conectado a MongoDB o, si no hay URI o falla la conexión, en modo memoria.
+     * Restricciones: cargarConfiguracion debe ejecutarse antes.
+     * Objetivo: preparar el almacenamiento de las partidas terminadas sin impedir que el juego arranque.
+     */
+    async conectarBaseDatos() {
+        this.repositorioPartidas = new RepositorioPartidas(this.configuracion.baseDatos)
+        try {
+            const conectado = await this.repositorioPartidas.conectar(process.env.MONGODB_URI)
+            console.log(conectado
+                ? 'Conectado a MongoDB.'
+                : 'MONGODB_URI no está definida: el historial se guardará solo en memoria.')
+        } catch (error) {
+            console.error(`No se pudo conectar a MongoDB (${error.message}). El historial se guardará solo en memoria.`)
+        }
+    }
+
+    /*
+     * Entradas: ninguna. Usa la aplicación Express y el repositorio de partidas.
+     * Salidas: registra la ruta HTTP del ranking.
+     * Restricciones: crearApp y conectarBaseDatos deben ejecutarse antes.
+     * Objetivo: habilitar la consulta del historial de ganadores.
+     */
+    configurarControladorRanking() {
+        this.rankingController = new RankingController(this.repositorioPartidas)
+        this.rankingController.iniciar(this.app)
     }
 
     /*
@@ -113,7 +148,7 @@ class Servidor {
      * Objetivo: habilitar la consulta de opciones y la creación de partidas.
      */
     configurarControladorPartidas() {
-        this.partidaManager = new PartidaManager(this.configuracion)
+        this.partidaManager = new PartidaManager(this.configuracion, this.repositorioPartidas)
         this.partidaController = new PartidaController(this.nicknameManager, this.partidaManager)
         this.partidaController.iniciar(this.io)
     }

@@ -5,6 +5,7 @@ import Tablero from '../game/Tablero.js'
 
 export default class PartidaManager {
     configuracion
+    repositorioPartidas
     partidas = new Map() // Ej: { 'ABC123' => ObjPartida }
     partidasTemporizadoresExpiracion = new Map()
     partidasTemporizadoresInicio = new Map()
@@ -15,13 +16,28 @@ export default class PartidaManager {
     notificadorEstadoJuego = null
 
     /*
-     * Entradas: configuración validada desde config.json.
+     * Entradas: configuración validada desde config.json y repositorio opcional de partidas terminadas.
      * Salidas: instancia de PartidaManager con una colección en memoria de partidas.
-     * Restricciones: ninguna.
+     * Restricciones: si se recibe repositorio, debe implementar guardarPartida.
      * Objetivo: mantener las partidas creadas y aplicar los límites configurados por el servidor.
      */
-    constructor(configuracion) {
+    constructor(configuracion, repositorioPartidas = null) {
         this.configuracion = configuracion
+        this.repositorioPartidas = repositorioPartidas
+    }
+
+    /*
+     * Entradas: resultado final de una partida.
+     * Salidas: solicita guardar el resultado sin bloquear el ciclo de juego; registra en consola si falla.
+     * Restricciones: no hace nada si no hay repositorio.
+     * Objetivo: persistir cada partida terminada en la base de datos (RF-21).
+     */
+    guardarResultadoPartida(resultadoPartida) {
+        if (!this.repositorioPartidas) return
+
+        this.repositorioPartidas.guardarPartida(resultadoPartida).catch((error) => {
+            console.error(`No se pudo guardar la partida ${resultadoPartida.codigo}: ${error.message}`)
+        })
     }
 
     /*
@@ -598,6 +614,7 @@ export default class PartidaManager {
             jugadores: jugadoresConPuesto,
         }
         this.detenerTemporizadoresJuego(partida.codigo)
+        this.guardarResultadoPartida(partida.resultadoPartida)
         return true
     }
 

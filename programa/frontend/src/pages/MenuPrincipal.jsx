@@ -12,6 +12,7 @@ import Modal from '../components/Modal.jsx'
 import Utilidades from '../utils/Utilidades.js'
 import CrearPartida from './CrearPartida.jsx'
 import UnirsePartida from './UnirsePartida.jsx'
+import Ranking from './Ranking.jsx'
 import './styles/MenuPrincipal.css'
 
 const BotonMenu = motion.create(Button)
@@ -268,13 +269,7 @@ function MenuPrincipal({ nickname, onSalir }) {
                   ) : opcionActivaId === '02' ? (
                     <UnirsePartida nickname={nickname} onVolver={iniciarRetornoAlMenu} />
                   ) : (
-                    <Box className="opcion-no-disponible">
-                      <Button className="boton-juego volver-opcion" onClick={iniciarRetornoAlMenu}>
-                        Volver al menú
-                      </Button>
-                      <Typography component="h2">{opcionesMenu.find((opcion) => opcion.numero === opcionActivaId).titulo}</Typography>
-                      <Typography component="p">Esta opción todavía no está implementada.</Typography>
-                    </Box>
+                    <Ranking onVolver={iniciarRetornoAlMenu} />
                   )}
                 </InterfazOpcionAnimada>
               </Box>

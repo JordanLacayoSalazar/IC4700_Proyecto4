@@ -40,5 +40,10 @@
     ],
     "tematicas": [
         "Estándar"
-    ]
+    ],
+    "baseDatos": {
+        "nombre": "snake",
+        "coleccionPartidas": "partidas",
+        "limiteHistorial": 100
+    }
 }

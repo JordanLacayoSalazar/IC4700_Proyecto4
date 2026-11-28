@@ -1,9 +1,8 @@
 import { io } from 'socket.io-client'
-
-const direccionServidor = import.meta.env.VITE_URL_SERVIDOR || 'http://localhost:3000'
+import DIRECCION_SERVIDOR from '../api/DireccionServidor.js'
 
 export default class SocketClient {
-    static socket = io(direccionServidor, {
+    static socket = io(DIRECCION_SERVIDOR, {
         // Evita abrir la conexión al cargar la página. Debe conectarse manualmente cuando se realice alguna operación (ej: validar nicknames).
         autoConnect: false
     })
