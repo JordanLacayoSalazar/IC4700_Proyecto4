@@ -17,4 +17,5 @@ mediante `partida:juego:cargada` a todos los sockets que pertenecen a la sala.
 regresiva solo cuando todos están listos. `partida:juego:direccion` delega los controles y el servicio
 ignora las flechas antes del inicio. Los cambios de preparación y movimiento se comparten por
 `partida:juego:estado`, que también distribuye objetivo y tiempo restante, estadísticas de jugadores,
-colisiones, eliminaciones y actualizaciones de veneno.
+colisiones, eliminaciones y actualizaciones de veneno. Al finalizar, el mismo evento comunica el
+resultado definitivo con ganadores y jugadores ordenados por largo final (RF-19/RF-20).

@@ -13,4 +13,6 @@ También muestra el contador de alimentos consumidos por cada jugador y los alim
 generados por el servidor (RF-14). Dibuja el veneno, identifica serpientes detenidas por choque,
 inmovilizadas o eliminadas, y muestra el cierre de la partida cuando no quedan serpientes activas
 (RF-15/RF-16). El panel lateral presenta el tiempo restante o largo meta, y por jugador su nombre,
-color de serpiente, largo y cantidades de comida y veneno consumidos (RF-17/RF-18).
+color de serpiente, largo y cantidades de comida y veneno consumidos (RF-17/RF-18). Cuando termina
+la partida presenta el ganador o empate y una tabla ordenada por largo final, junto con la temática
+y el código de partida (RF-19/RF-20).

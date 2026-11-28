@@ -245,6 +245,7 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
         nickname={nickname}
         cantidadJugadores={partida.cantidadJugadores}
         objetivoPartida={objetivoPartida}
+        onVolver={onVolver}
       />
     )
   }

@@ -33,4 +33,6 @@ Valida, consulta, reserva y libera nicknames usando identificadores de socket. M
 Coordina el estado autoritativo de cada partida, los intervalos de movimiento y la publicación del
 tablero. En partidas por tiempo calcula y comparte el tiempo restante; en partidas por largo comparte
 el largo meta. Sus instantáneas incluyen también colores y contadores de comida y veneno por jugador
-(RF-17/RF-18).
+(RF-17/RF-18). Después de cada movimiento revisa la expiración del tiempo, el largo meta y la
+eliminación de serpientes. Al terminar guarda y distribuye el motivo, ganadores y clasificación
+ordenada por largo final, incluyendo los puestos empatados (RF-19/RF-20).

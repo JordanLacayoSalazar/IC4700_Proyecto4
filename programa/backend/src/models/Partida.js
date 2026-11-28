@@ -15,10 +15,11 @@ export default class Partida {
     jugadoresListos = new Set()
     inicioEn = null
     fechaFinJuego = null
+    resultadoPartida = null
 
     /*
      * Entradas: código único, configuración de juego y nickname del creador.
-     * Salidas: instancia de una partida en espera con su objetivo aún no iniciado.
+     * Salidas: instancia de una partida en espera con objetivo y resultado final aún no iniciados.
      * Restricciones: los datos deben haber sido validados por PartidaManager.
      * Objetivo: representar la configuración y el estado inicial de una partida.
      */

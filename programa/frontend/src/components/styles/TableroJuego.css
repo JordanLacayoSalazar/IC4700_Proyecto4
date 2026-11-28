@@ -11,6 +11,58 @@
   overflow: hidden;
 }
 
+.vista-tablero-juego.vista-resultado-juego {
+  overflow-y: auto;
+}
+
+.pantalla-resultado-partida {
+  display: flex;
+  width: min(100%, 760px);
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--verde-borde-fuerte);
+  background: #101510;
+  box-shadow: 0 14px 38px #00000066;
+}
+
+.pantalla-resultado-partida p {
+  line-height: 1.7;
+}
+
+.contenedor-tabla-resultados {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabla-resultados-partida {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--texto-principal);
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 10px;
+  text-align: left;
+}
+
+.tabla-resultados-partida caption {
+  padding: 10px;
+  color: var(--verde-acento);
+  text-align: center;
+}
+
+.tabla-resultados-partida th,
+.tabla-resultados-partida td {
+  padding: 12px 10px;
+  border: 1px solid #4bfa835c;
+}
+
+.tabla-resultados-partida th {
+  color: var(--verde-acento);
+}
+
 .vista-tablero-juego h2,
 .vista-tablero-juego p {
   margin: 0;

@@ -70,7 +70,7 @@ export default class PartidaManager {
      * Entradas: partida cuya preparación, inicio o movimiento cambió.
      * Salidas: emite el estado del juego a través del notificador registrado.
      * Restricciones: la partida debe tener un tablero.
-     * Objetivo: distribuir un estado autoritativo a todos los participantes de la partida.
+     * Objetivo: distribuir el estado autoritativo y, al finalizar, el resultado a todos los participantes.
      */
     notificarEstadoJuego(partida) {
         if (typeof this.notificadorEstadoJuego !== 'function' || !partida?.tablero) return
@@ -82,6 +82,7 @@ export default class PartidaManager {
             cantidadJugadores: partida.cantidadJugadores,
             inicioEn: partida.inicioEn,
             objetivoPartida: this.crearObjetivoPartida(partida),
+            resultadoPartida: partida.resultadoPartida,
             tablero: partida.tablero.serializar(),
         })
     }
@@ -460,9 +461,9 @@ export default class PartidaManager {
 
     /*
      * Entradas: código de la partida cuya cuenta regresiva terminó.
-     * Salidas: actualiza y publica el tablero, además de gestionar el intervalo de veneno.
+     * Salidas: inicia el movimiento autoritativo y gestiona el intervalo de veneno.
      * Restricciones: solo inicia si la partida continúa en cuenta regresiva.
-     * Objetivo: coordinar movimiento RF-13, colisiones RF-15 y veneno RF-16 en el servidor.
+     * Objetivo: coordinar movimiento, colisiones, veneno y condiciones de fin en el servidor (RF-13/RF-15/RF-16/RF-19).
      */
     iniciarMovimiento(codigo) {
         const partida = this.partidas.get(codigo)
@@ -485,14 +486,7 @@ export default class PartidaManager {
                 return
             }
 
-            partidaActual.tablero.avanzar(this.configuracion.juego)
-            if (!partidaActual.tablero.haySerpientesVivas()) {
-                partidaActual.estadoJuego = 'terminada'
-                this.detenerTemporizadoresJuego(codigo)
-                this.notificarEstadoJuego(partidaActual)
-                return
-            }
-            this.notificarEstadoJuego(partidaActual)
+            this.avanzarPartida(codigo)
         }, intervaloMilisegundos)
         this.partidasIntervalosMovimiento.set(codigo, intervaloMovimiento)
 
@@ -511,10 +505,107 @@ export default class PartidaManager {
     }
 
     /*
+     * Entradas: código de la partida que debe avanzar un movimiento.
+     * Salidas: actualiza el tablero y publica el estado, incluido el resultado si terminó.
+     * Restricciones: solo avanza partidas que estén en curso y tengan tablero.
+     * Objetivo: evaluar RF-19 después de cada movimiento y detener el juego en el servidor.
+     */
+    avanzarPartida(codigo) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estadoJuego !== 'enCurso' || !partida.tablero) return
+
+        partida.tablero.avanzar(this.configuracion.juego)
+        const motivoFin = this.obtenerMotivoFinPartida(partida)
+        if (motivoFin) this.finalizarPartida(partida, motivoFin)
+        this.notificarEstadoJuego(partida)
+    }
+
+    /*
+     * Entradas: partida cuyo movimiento acaba de completarse.
+     * Salidas: motivo de fin o null si se debe continuar.
+     * Restricciones: la partida debe tener tablero y objetivo válidos.
+     * Objetivo: comprobar tiempo, meta de largo y eliminación total en el servidor.
+     */
+    obtenerMotivoFinPartida(partida) {
+        if (
+            partida.tipoJuego === 'tiempo'
+            && partida.fechaFinJuego
+            && Date.now() >= partida.fechaFinJuego
+        ) {
+            return 'tiempoAgotado'
+        }
+
+        if (
+            partida.tipoJuego === 'largo'
+            && Object.values(partida.tablero.serpientes).some(
+                (serpiente) => !serpiente.eliminada && serpiente.cuerpo.length >= partida.valorObjetivo,
+            )
+        ) {
+            return 'metaAlcanzada'
+        }
+
+        if (!partida.tablero.haySerpientesVivas()) return 'serpientesEliminadas'
+        return null
+    }
+
+    /*
+     * Entradas: partida en curso y causa que cumple su condición de finalización.
+     * Salidas: cambia el estado, guarda el resultado ordenado y detiene sus temporizadores.
+     * Restricciones: solo finaliza partidas que sigan en curso.
+     * Objetivo: calcular ganadores, empates y puestos definitivos para RF-19/RF-20.
+     */
+    finalizarPartida(partida, motivoFin) {
+        if (partida.estadoJuego !== 'enCurso') return false
+
+        const jugadores = Object.entries(partida.tablero.serpientes)
+            .map(([nickname, serpiente]) => ({
+                nickname,
+                color: serpiente.color,
+                largoFinal: serpiente.cuerpo.length,
+            }))
+            .sort((primero, segundo) => (
+                segundo.largoFinal - primero.largoFinal
+                || primero.nickname.localeCompare(segundo.nickname)
+            ))
+
+        let puestoActual = 0
+        let largoAnterior = null
+        const jugadoresConPuesto = jugadores.map((jugador, indice) => {
+            if (jugador.largoFinal !== largoAnterior) puestoActual = indice + 1
+            largoAnterior = jugador.largoFinal
+            return { ...jugador, puesto: puestoActual }
+        })
+
+        const jugadoresMeta = motivoFin === 'metaAlcanzada'
+            ? jugadoresConPuesto.filter((jugador) => jugador.largoFinal >= partida.valorObjetivo)
+            : []
+        const puntajeMaximo = jugadoresConPuesto[0]?.largoFinal ?? 0
+        const ganadores = jugadoresMeta.length > 0
+            ? jugadoresMeta.map((jugador) => jugador.nickname)
+            : jugadoresConPuesto
+                .filter((jugador) => jugador.largoFinal === puntajeMaximo)
+                .map((jugador) => jugador.nickname)
+
+        partida.estadoJuego = 'terminada'
+        partida.resultadoPartida = {
+            codigo: partida.codigo,
+            tematica: partida.tematica,
+            tipoJuego: partida.tipoJuego,
+            valorObjetivo: partida.valorObjetivo,
+            motivoFin,
+            ganadores,
+            esEmpate: ganadores.length > 1,
+            jugadores: jugadoresConPuesto,
+        }
+        this.detenerTemporizadoresJuego(partida.codigo)
+        return true
+    }
+
+    /*
      * Entradas: código de partida cuyos procesos periódicos deben detenerse.
      * Salidas: cancela los intervalos de movimiento y veneno registrados para esa partida.
      * Restricciones: limpia solo temporizadores existentes para el código recibido.
-     * Objetivo: liberar recursos cuando todos los jugadores quedan eliminados.
+     * Objetivo: liberar recursos cuando termina la partida por cualquier condición.
      */
     detenerTemporizadoresJuego(codigo) {
         const intervaloMovimiento = this.partidasIntervalosMovimiento.get(codigo)

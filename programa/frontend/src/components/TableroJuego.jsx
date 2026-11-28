@@ -15,11 +15,17 @@ function formatearTiempo(segundos) {
   return `${String(minutos).padStart(2, '0')}:${String(segundosRestantes).padStart(2, '0')}`
 }
 
+const mensajesFinPartida = {
+  tiempoAgotado: 'Se agotó el tiempo de juego.',
+  metaAlcanzada: 'Se alcanzó la longitud meta.',
+  serpientesEliminadas: 'Todas las serpientes fueron eliminadas.',
+}
+
 /*
  * Entradas: tablero serializado por el servidor y código de partida.
- * Salidas: canvas cuadrado con serpientes, alimentos y estado de inicio coordinado.
+ * Salidas: canvas de juego o pantalla con los resultados finales ordenados por el servidor.
  * Restricciones: el tablero debe incluir un tamaño positivo y posiciones válidas.
- * Objetivo: dibujar RF-10 a RF-18, incluyendo el panel sincronizado de partida.
+ * Objetivo: dibujar RF-10 a RF-20, incluyendo fin de partida y resultados.
  */
 function TableroJuego({
   tablero: tableroInicial,
@@ -27,11 +33,13 @@ function TableroJuego({
   nickname,
   cantidadJugadores,
   objetivoPartida: objetivoInicial,
+  onVolver,
 }) {
   const contenedorRef = useRef(null)
   const canvasRef = useRef(null)
   const [tablero, setTablero] = useState(tableroInicial)
   const [objetivoPartida, setObjetivoPartida] = useState(objetivoInicial)
+  const [resultadoPartida, setResultadoPartida] = useState(null)
   const [estadoJuego, setEstadoJuego] = useState('esperandoListos')
   const [jugadoresListos, setJugadoresListos] = useState([])
   const [inicioEn, setInicioEn] = useState(null)
@@ -46,6 +54,7 @@ function TableroJuego({
       setInicioEn(datosJuego.inicioEn)
       if (datosJuego.tablero) setTablero(datosJuego.tablero)
       if (datosJuego.objetivoPartida) setObjetivoPartida(datosJuego.objetivoPartida)
+      setResultadoPartida(datosJuego.resultadoPartida || null)
     }
 
     PartidaApi.escucharEstadoJuego(actualizarEstado)
@@ -194,7 +203,54 @@ function TableroJuego({
   }, [tablero])
 
   return (
-    <Box className="vista-tablero-juego">
+    <Box className={`vista-tablero-juego ${estadoJuego === 'terminada' ? 'vista-resultado-juego' : ''}`}>
+      {estadoJuego === 'terminada' && resultadoPartida ? (
+        <Box className="pantalla-resultado-partida">
+          <Typography component="h2">Partida finalizada</Typography>
+          <Typography component="p">{mensajesFinPartida[resultadoPartida.motivoFin]}</Typography>
+          <Typography component="p">Temática: {resultadoPartida.tematica}</Typography>
+          <Typography component="p">Código de partida: {resultadoPartida.codigo}</Typography>
+          {resultadoPartida.esEmpate ? (
+            <Typography component="p" role="status">
+              Empate entre: {resultadoPartida.ganadores.join(', ')}
+            </Typography>
+          ) : (
+            <Typography component="p" role="status">
+              Ganador: {resultadoPartida.ganadores[0] || 'Sin ganador'}
+            </Typography>
+          )}
+          <Box className="contenedor-tabla-resultados">
+            <table className="tabla-resultados-partida">
+              <caption>Clasificación final por largo de serpiente</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Puesto</th>
+                  <th scope="col">Jugador</th>
+                  <th scope="col">Largo final</th>
+                  <th scope="col">Resultado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resultadoPartida.jugadores.map((jugador) => {
+                  const esGanador = resultadoPartida.ganadores.includes(jugador.nickname)
+                  return (
+                    <tr key={jugador.nickname}>
+                      <td>{jugador.puesto}</td>
+                      <td>{jugador.nickname}</td>
+                      <td>{jugador.largoFinal}</td>
+                      <td>{esGanador ? (resultadoPartida.esEmpate ? 'Empate' : 'Ganador') : '—'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </Box>
+          <Button className="boton-juego" variant="contained" onClick={onVolver}>
+            Volver
+          </Button>
+        </Box>
+      ) : (
+        <>
       <Typography component="h2">Partida {codigoPartida}</Typography>
       <Typography component="p">
         Tablero: {tablero.tamano} x {tablero.tamano} celdas
@@ -222,11 +278,6 @@ function TableroJuego({
       {estadoJuego === 'enCurso' && (
         <Typography component="p" role="status">
           Partida en curso. Usa las flechas para dirigir tu serpiente. El veneno es morado.
-        </Typography>
-      )}
-      {estadoJuego === 'terminada' && (
-        <Typography component="p" role="status">
-          Partida finalizada: todas las serpientes fueron eliminadas.
         </Typography>
       )}
       {mensajeError && <Alert severity="error">{mensajeError}</Alert>}
@@ -278,6 +329,8 @@ function TableroJuego({
           </Box>
         </Box>
       </Box>
+        </>
+      )}
     </Box>
   )
 }
