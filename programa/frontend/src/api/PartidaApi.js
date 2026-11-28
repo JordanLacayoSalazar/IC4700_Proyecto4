@@ -162,6 +162,16 @@ export default class PartidaApi {
   }
 
   /*
+   * Entradas: ninguna.
+   * Salidas: promesa con la confirmación de que el jugador salió de salas y partidas en juego.
+   * Restricciones: requiere conexión activa y nickname reservado.
+   * Objetivo: volver al menú desde la barra superior sin dejar cupos ni serpientes huérfanas.
+   */
+  static salirDePartidas() {
+    return this.emitirConRespuesta('partida:salir')
+  }
+
+  /*
    * Entradas: código de la partida de la que se retira el jugador.
    * Salidas: promesa con el resultado y si la sala se eliminó al quedar vacía.
    * Restricciones: requiere nickname reservado y que el backend reciba 'partida:sala:salir'.

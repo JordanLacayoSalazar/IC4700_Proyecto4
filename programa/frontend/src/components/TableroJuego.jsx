@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Alert, Box, Button, Typography } from '@mui/material'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { Box, Button, Typography } from '@mui/material'
 import PartidaApi from '../api/PartidaApi.js'
+import NavegacionContext from './NavegacionContext.js'
+import useNotificaciones from '../notificaciones/useNotificaciones.js'
 import './styles/TableroJuego.css'
 
 /*
@@ -13,6 +15,125 @@ function formatearTiempo(segundos) {
   const minutos = Math.floor(segundos / 60)
   const segundosRestantes = segundos % 60
   return `${String(minutos).padStart(2, '0')}:${String(segundosRestantes).padStart(2, '0')}`
+}
+
+/*
+ * Entradas: evento del servidor ({ tipo, nickname, contra }) y nickname del jugador local.
+ * Salidas: objeto { mensaje, severidad } o null si el evento no se reconoce.
+ * Restricciones: tipo debe ser colision, veneno o abandono.
+ * Objetivo: convertir los eventos de juego en avisos cortos que dicen quién chocó (RF-30).
+ */
+function crearAvisoEvento(evento, nicknameLocal) {
+  const esLocal = evento.nickname === nicknameLocal
+  if (evento.tipo === 'colision') {
+    const contra = evento.contra === 'borde'
+      ? 'con el borde'
+      : evento.contra === 'sí misma' ? 'consigo misma' : `con ${evento.contra}`
+    return {
+      mensaje: esLocal ? `¡Chocaste ${contra}! Pulsa una flecha para seguir.` : `${evento.nickname} chocó ${contra}.`,
+      severidad: esLocal ? 'warning' : 'info',
+    }
+  }
+  if (evento.tipo === 'veneno') {
+    return {
+      mensaje: esLocal ? '¡Comiste veneno! Quedas inmóvil unos segundos.' : `${evento.nickname} comió veneno.`,
+      severidad: esLocal ? 'warning' : 'info',
+    }
+  }
+  if (evento.tipo === 'abandono') {
+    return { mensaje: `${evento.nickname} abandonó la partida.`, severidad: 'info' }
+  }
+  return null
+}
+
+const DIRECCIONES = {
+  arriba: { fila: -1, columna: 0 },
+  abajo: { fila: 1, columna: 0 },
+  izquierda: { fila: 0, columna: -1 },
+  derecha: { fila: 0, columna: 1 },
+}
+const MAXIMO_DIRECCIONES_PENDIENTES = 3
+
+/*
+ * Entradas: dos vectores de dirección { fila, columna }.
+ * Salidas: true si son iguales.
+ * Restricciones: ambos vectores deben existir.
+ * Objetivo: comparar direcciones igual que el servidor.
+ */
+function mismaDireccion(primera, segunda) {
+  return primera.fila === segunda.fila && primera.columna === segunda.columna
+}
+
+/*
+ * Entradas: dos vectores de dirección { fila, columna }.
+ * Salidas: true si apuntan en sentidos contrarios.
+ * Restricciones: ambos vectores deben ser cardinales.
+ * Objetivo: descartar en el cliente los giros de 180 grados que el servidor ignoraría.
+ */
+function sonOpuestas(primera, segunda) {
+  return primera.fila === -segunda.fila && primera.columna === -segunda.columna
+}
+
+/*
+ * Entradas: cuerpo de una serpiente con al menos dos celdas.
+ * Salidas: vector del último paso de la cabeza.
+ * Restricciones: cuerpo[0] y cuerpo[1] deben ser adyacentes.
+ * Objetivo: saber hacia dónde avanzó la serpiente para no girar contra su cuello.
+ */
+function obtenerDireccionMovimiento(cuerpo) {
+  return { fila: cuerpo[0].fila - cuerpo[1].fila, columna: cuerpo[0].columna - cuerpo[1].columna }
+}
+
+/*
+ * Entradas: serpiente serializada por el servidor y direcciones locales aún no reflejadas por él.
+ * Salidas: lista de giros que la serpiente hará en los próximos movimientos.
+ * Restricciones: si está detenida por choque, el servidor reinicia su cola con la primera flecha.
+ * Objetivo: combinar la cola del servidor con las flechas recién pulsadas.
+ */
+function obtenerColaDirecciones(serpiente, direccionesLocales) {
+  if (serpiente.detenidaPorColision) return direccionesLocales
+  return [...(serpiente.direccionesPendientes || []), ...direccionesLocales]
+}
+
+/*
+ * Entradas: serpiente serializada, direcciones locales pendientes y dirección nueva.
+ * Salidas: true si el servidor aceptaría encolar la dirección.
+ * Restricciones: replica las reglas de Tablero.cambiarDireccion en el backend.
+ * Objetivo: mostrar el giro al instante solo cuando el servidor también lo aplicará.
+ */
+function puedeEncolarDireccion(serpiente, direccionesLocales, nuevaDireccion) {
+  const tieneCuello = serpiente.cuerpo.length > 1
+  if (serpiente.detenidaPorColision && direccionesLocales.length === 0) {
+    return !(tieneCuello && sonOpuestas(nuevaDireccion, obtenerDireccionMovimiento(serpiente.cuerpo)))
+  }
+
+  const cola = obtenerColaDirecciones(serpiente, direccionesLocales)
+  const referencia = cola.at(-1)
+    || (tieneCuello ? obtenerDireccionMovimiento(serpiente.cuerpo) : serpiente.direccion)
+  if (cola.length >= MAXIMO_DIRECCIONES_PENDIENTES) return false
+  if (referencia && mismaDireccion(nuevaDireccion, referencia)) return false
+  return !(tieneCuello && referencia && sonOpuestas(nuevaDireccion, referencia))
+}
+
+/*
+ * Entradas: contexto 2D, cabeza de la serpiente, dirección hacia la que mira y tamaño de celda.
+ * Salidas: dibuja dos ojos en la cabeza orientados hacia la dirección.
+ * Restricciones: la dirección debe ser cardinal.
+ * Objetivo: indicar hacia dónde se moverá cada serpiente.
+ */
+function dibujarOjos(contexto, cabeza, direccion, tamanoCelda) {
+  const centroX = (cabeza.columna + 0.5) * tamanoCelda
+  const centroY = (cabeza.fila + 0.5) * tamanoCelda
+  const adelanteX = direccion.columna * tamanoCelda * 0.2
+  const adelanteY = direccion.fila * tamanoCelda * 0.2
+  const ladoX = -direccion.fila * tamanoCelda * 0.22
+  const ladoY = direccion.columna * tamanoCelda * 0.22
+  contexto.fillStyle = '#061009'
+  for (const signo of [1, -1]) {
+    contexto.beginPath()
+    contexto.arc(centroX + adelanteX + ladoX * signo, centroY + adelanteY + ladoY * signo, tamanoCelda * 0.1, 0, Math.PI * 2)
+    contexto.fill()
+  }
 }
 
 const mensajesFinPartida = {
@@ -38,28 +159,47 @@ function TableroJuego({
   const contenedorRef = useRef(null)
   const canvasRef = useRef(null)
   const [tablero, setTablero] = useState(tableroInicial)
+  const tableroRef = useRef(tableroInicial)
+  const entradasLocalesRef = useRef([])
+  const [versionEntradas, setVersionEntradas] = useState(0)
   const [objetivoPartida, setObjetivoPartida] = useState(objetivoInicial)
   const [resultadoPartida, setResultadoPartida] = useState(null)
   const [estadoJuego, setEstadoJuego] = useState('esperandoListos')
   const [jugadoresListos, setJugadoresListos] = useState([])
   const [inicioEn, setInicioEn] = useState(null)
   const [segundosCuentaRegresiva, setSegundosCuentaRegresiva] = useState(0)
-  const [mensajeError, setMensajeError] = useState('')
+  const { notificar } = useNotificaciones()
+  const { establecerPartidaEnJuego } = useContext(NavegacionContext)
+
+  useEffect(() => {
+    establecerPartidaEnJuego(estadoJuego === 'terminada' ? null : codigoPartida)
+    return () => establecerPartidaEnJuego(null)
+  }, [estadoJuego, codigoPartida, establecerPartidaEnJuego])
 
   useEffect(() => {
     function actualizarEstado(datosJuego) {
       if (datosJuego.codigo !== codigoPartida) return
+      for (const evento of datosJuego.eventos || []) {
+        const aviso = crearAvisoEvento(evento, nickname)
+        if (aviso) notificar(aviso.mensaje, aviso.severidad)
+      }
+      entradasLocalesRef.current = datosJuego.estado === 'enCurso'
+        ? entradasLocalesRef.current.filter((entrada) => !entrada.confirmada)
+        : []
       setEstadoJuego(datosJuego.estado)
       setJugadoresListos(datosJuego.jugadoresListos)
       setInicioEn(datosJuego.inicioEn)
-      if (datosJuego.tablero) setTablero(datosJuego.tablero)
+      if (datosJuego.tablero) {
+        tableroRef.current = datosJuego.tablero
+        setTablero(datosJuego.tablero)
+      }
       if (datosJuego.objetivoPartida) setObjetivoPartida(datosJuego.objetivoPartida)
       setResultadoPartida(datosJuego.resultadoPartida || null)
     }
 
     PartidaApi.escucharEstadoJuego(actualizarEstado)
     return () => PartidaApi.dejarDeEscucharEstadoJuego(actualizarEstado)
-  }, [codigoPartida])
+  }, [codigoPartida, nickname, notificar])
 
   useEffect(() => {
     if (estadoJuego !== 'cuentaRegresiva' || !inicioEn) return undefined
@@ -74,12 +214,33 @@ function TableroJuego({
   }, [estadoJuego, inicioEn])
 
   const marcarListo = useCallback(async () => {
-    setMensajeError('')
     const respuesta = await PartidaApi.marcarJugadorListo(codigoPartida)
     if (!respuesta.valido) {
-      setMensajeError(respuesta.mensaje || 'No se pudo confirmar que estás listo.')
+      notificar(respuesta.mensaje || 'No se pudo confirmar que estás listo.', 'error')
     }
-  }, [codigoPartida])
+  }, [codigoPartida, notificar])
+
+  const enviarDireccion = useCallback((nombreDireccion) => {
+    const serpiente = tableroRef.current.serpientes[nickname]
+    const nuevaDireccion = DIRECCIONES[nombreDireccion]
+    if (!serpiente || serpiente.eliminada) return
+
+    const direccionesLocales = entradasLocalesRef.current.map((entrada) => entrada.direccion)
+    if (!puedeEncolarDireccion(serpiente, direccionesLocales, nuevaDireccion)) return
+
+    const entrada = { direccion: nuevaDireccion, confirmada: false }
+    entradasLocalesRef.current = [...entradasLocalesRef.current, entrada]
+    setVersionEntradas((version) => version + 1)
+
+    PartidaApi.cambiarDireccion(codigoPartida, nombreDireccion).then((respuesta) => {
+      if (respuesta.valido && !respuesta.ignorado) {
+        entrada.confirmada = true
+        return
+      }
+      entradasLocalesRef.current = entradasLocalesRef.current.filter((otra) => otra !== entrada)
+      setVersionEntradas((version) => version + 1)
+    })
+  }, [codigoPartida, nickname])
 
   useEffect(() => {
     function manejarTecla(evento) {
@@ -99,13 +260,13 @@ function TableroJuego({
       const direccion = direcciones[evento.key]
       if (direccion && estadoJuego === 'enCurso') {
         evento.preventDefault()
-        PartidaApi.cambiarDireccion(codigoPartida, direccion)
+        enviarDireccion(direccion)
       }
     }
 
     window.addEventListener('keydown', manejarTecla)
     return () => window.removeEventListener('keydown', manejarTecla)
-  }, [codigoPartida, estadoJuego, marcarListo])
+  }, [estadoJuego, marcarListo, enviarDireccion])
 
   useEffect(() => {
     const contenedor = contenedorRef.current
@@ -144,7 +305,29 @@ function TableroJuego({
         contexto.stroke()
       }
 
-      for (const serpiente of Object.values(tablero.serpientes)) {
+      const direccionesLocales = entradasLocalesRef.current.map((entrada) => entrada.direccion)
+      for (const [nicknameSerpiente, serpiente] of Object.entries(tablero.serpientes)) {
+        if (serpiente.cuerpo.length === 0) continue
+        const cola = nicknameSerpiente === nickname
+          ? obtenerColaDirecciones(serpiente, direccionesLocales)
+          : serpiente.direccionesPendientes || []
+        const cabeza = serpiente.cuerpo[0]
+
+        if (nicknameSerpiente === nickname && cola.length > 0) {
+          const siguienteFila = cabeza.fila + cola[0].fila
+          const siguienteColumna = cabeza.columna + cola[0].columna
+          if (
+            siguienteFila >= 0 && siguienteFila < tablero.tamano
+            && siguienteColumna >= 0 && siguienteColumna < tablero.tamano
+          ) {
+            contexto.save()
+            contexto.globalAlpha = 0.35
+            contexto.fillStyle = serpiente.color || '#ffffff'
+            contexto.fillRect(siguienteColumna * tamanoCelda, siguienteFila * tamanoCelda, tamanoCelda, tamanoCelda)
+            contexto.restore()
+          }
+        }
+
         contexto.fillStyle = serpiente.color || '#ffffff'
         contexto.strokeStyle = '#061009'
         contexto.lineWidth = Math.max(1, tamanoCelda * 0.08)
@@ -163,6 +346,8 @@ function TableroJuego({
             tamanoCelda,
           )
         }
+
+        if (serpiente.direccion) dibujarOjos(contexto, cabeza, cola[0] || serpiente.direccion, tamanoCelda)
       }
 
       contexto.fillStyle = '#ff4b3e'
@@ -200,7 +385,7 @@ function TableroJuego({
     const observador = new ResizeObserver(dibujar)
     observador.observe(contenedor)
     return () => observador.disconnect()
-  }, [tablero])
+  }, [tablero, nickname, versionEntradas])
 
   return (
     <Box className={`vista-tablero-juego ${estadoJuego === 'terminada' ? 'vista-resultado-juego' : ''}`}>
@@ -280,7 +465,6 @@ function TableroJuego({
           Partida en curso. Usa las flechas para dirigir tu serpiente. El veneno es morado.
         </Typography>
       )}
-      {mensajeError && <Alert severity="error">{mensajeError}</Alert>}
       <Box className="zona-tablero-juego">
         <Box ref={contenedorRef} className="contenedor-tablero-juego">
           <canvas

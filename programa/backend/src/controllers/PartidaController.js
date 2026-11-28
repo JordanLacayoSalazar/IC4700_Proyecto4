@@ -27,7 +27,7 @@ export default class PartidaController {
         this.partidaManager.registrarNotificadorExpiracion(this.publicarCancelacionPartida.bind(this))
         this.partidaManager.registrarNotificadorEstadoJuego(this.publicarEstadoJuego.bind(this))
         this.nicknameManager.registrarLimpiezaDePartidasAlLiberarNickname(
-            this.partidaManager.liberarNicknameDePartidasEnEspera.bind(this.partidaManager),
+            this.partidaManager.retirarJugadorDePartidas.bind(this.partidaManager),
         )
         io.on('connection', this.registrarEventos.bind(this))
     }
@@ -44,6 +44,7 @@ export default class PartidaController {
         socket.on('partida:unirse', this.unirseAPartida.bind(this, socket))
         socket.on('partida:color:seleccionar', this.seleccionarColor.bind(this, socket))
         socket.on('partida:espera:salir', this.salirDePartidasEnEspera.bind(this, socket))
+        socket.on('partida:salir', this.salirDePartidas.bind(this, socket))
         socket.on('partida:sala:salir', this.salirDeSalaEspera.bind(this, socket))
         socket.on('partida:lista:solicitar', this.suscribirListaPartidas.bind(this, socket))
         socket.on('partida:lista:dejar', this.desuscribirListaPartidas.bind(this, socket))
@@ -194,6 +195,20 @@ export default class PartidaController {
 
         const partidasRetiradas = this.partidaManager.liberarNicknameDePartidasEnEspera(nickname)
         // Respuesta técnica de cantidad de partidas retiradas del nickname. El usuario final nunca ve esta respuesta.
+        this.responder(acuseRecibo, { valido: true, partidasRetiradas })
+    }
+
+    /*
+     * Entradas: socket solicitante y acuse de respuesta de Socket.IO.
+     * Salidas: retira al nickname de salas en espera y partidas en juego, y confirma la operación.
+     * Restricciones: requiere que el socket conserve un nickname reservado.
+     * Objetivo: permitir volver al menú desde cualquier pantalla sin dejar cupos ni serpientes huérfanas.
+     */
+    salirDePartidas(socket, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const partidasRetiradas = this.partidaManager.retirarJugadorDePartidas(nickname)
         this.responder(acuseRecibo, { valido: true, partidasRetiradas })
     }
 

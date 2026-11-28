@@ -13,6 +13,7 @@ export default class Partida {
     tablero
     estadoJuego = 'esperandoListos'
     jugadoresListos = new Set()
+    jugadoresRetirados = new Set()
     inicioEn = null
     fechaFinJuego = null
     resultadoPartida = null

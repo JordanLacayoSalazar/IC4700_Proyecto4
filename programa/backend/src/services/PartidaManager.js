@@ -83,12 +83,12 @@ export default class PartidaManager {
     }
 
     /*
-     * Entradas: partida cuya preparación, inicio o movimiento cambió.
+     * Entradas: partida cuya preparación, inicio o movimiento cambió y eventos opcionales (choques, venenos, abandonos).
      * Salidas: emite el estado del juego a través del notificador registrado.
      * Restricciones: la partida debe tener un tablero.
      * Objetivo: distribuir el estado autoritativo y, al finalizar, el resultado a todos los participantes.
      */
-    notificarEstadoJuego(partida) {
+    notificarEstadoJuego(partida, eventos = []) {
         if (typeof this.notificadorEstadoJuego !== 'function' || !partida?.tablero) return
 
         this.notificadorEstadoJuego(partida.codigo, {
@@ -100,6 +100,7 @@ export default class PartidaManager {
             objetivoPartida: this.crearObjetivoPartida(partida),
             resultadoPartida: partida.resultadoPartida,
             tablero: partida.tablero.serializar(),
+            eventos,
         })
     }
 
@@ -441,7 +442,7 @@ export default class PartidaManager {
         if (!partida || partida.estado !== 'iniciada' || !partida.tablero) {
             return { valido: false, mensaje: 'La partida no está lista para iniciar.' }
         }
-        if (!partida.nicknamesUnidos.includes(nickname)) {
+        if (!partida.nicknamesUnidos.includes(nickname) || partida.jugadoresRetirados.has(nickname)) {
             return { valido: false, mensaje: 'No formas parte de esta partida.' }
         }
         if (partida.estadoJuego !== 'esperandoListos') {
@@ -455,15 +456,7 @@ export default class PartidaManager {
         }
 
         partida.jugadoresListos.add(nickname)
-        if (partida.jugadoresListos.size === partida.cantidadJugadores) {
-            partida.estadoJuego = 'cuentaRegresiva'
-            partida.inicioEn = Date.now() + this.configuracion.juego.cuentaRegresivaSegundos * 1000
-            const temporizador = setTimeout(
-                this.iniciarMovimiento.bind(this, codigo),
-                this.configuracion.juego.cuentaRegresivaSegundos * 1000,
-            )
-            this.partidasTemporizadoresInicio.set(codigo, temporizador)
-        }
+        this.iniciarCuentaRegresivaSiTodosListos(partida)
 
         this.notificarEstadoJuego(partida)
         return {
@@ -473,6 +466,89 @@ export default class PartidaManager {
             cantidadJugadores: partida.cantidadJugadores,
             inicioEn: partida.inicioEn,
         }
+    }
+
+    /*
+     * Entradas: partida que espera a que sus jugadores presionen U.
+     * Salidas: inicia la cuenta regresiva compartida si todos los jugadores activos están listos.
+     * Restricciones: solo actúa en estado "esperandoListos" y con al menos un jugador activo.
+     * Objetivo: arrancar la partida aunque un jugador la haya abandonado antes de presionar U.
+     */
+    iniciarCuentaRegresivaSiTodosListos(partida) {
+        const jugadoresActivos = this.obtenerJugadoresActivos(partida)
+        if (partida.estadoJuego !== 'esperandoListos' || jugadoresActivos.length === 0) return
+        if (!jugadoresActivos.every((jugador) => partida.jugadoresListos.has(jugador))) return
+
+        const milisegundosCuenta = this.configuracion.juego.cuentaRegresivaSegundos * 1000
+        partida.estadoJuego = 'cuentaRegresiva'
+        partida.inicioEn = Date.now() + milisegundosCuenta
+        const temporizador = setTimeout(this.iniciarMovimiento.bind(this, partida.codigo), milisegundosCuenta)
+        this.partidasTemporizadoresInicio.set(partida.codigo, temporizador)
+    }
+
+    /*
+     * Entradas: partida iniciada.
+     * Salidas: nicknames que siguen participando (no abandonaron ni se desconectaron).
+     * Restricciones: ninguna.
+     * Objetivo: calcular quiénes deben confirmar U y si la partida aún tiene participantes.
+     */
+    obtenerJugadoresActivos(partida) {
+        return partida.nicknamesUnidos.filter((jugador) => !partida.jugadoresRetirados.has(jugador))
+    }
+
+    /*
+     * Entradas: nickname que sale de las partidas (botón de menú, salida o desconexión).
+     * Salidas: cantidad de partidas en espera y en juego de las que se retiró.
+     * Restricciones: ninguna.
+     * Objetivo: liberar cupos en salas y retirar la serpiente de las partidas en juego.
+     */
+    retirarJugadorDePartidas(nickname) {
+        return this.liberarNicknameDePartidasEnEspera(nickname) + this.abandonarPartidasEnJuego(nickname)
+    }
+
+    /*
+     * Entradas: nickname que abandona.
+     * Salidas: cantidad de partidas iniciadas de las que se retiró.
+     * Restricciones: solo afecta partidas con estado "iniciada" a las que pertenezca el nickname.
+     * Objetivo: quitar su serpiente, recalcular los jugadores listos y eliminar la partida si queda sin participantes.
+     */
+    abandonarPartidasEnJuego(nickname) {
+        let partidasAbandonadas = 0
+
+        for (const partida of Array.from(this.partidas.values())) {
+            if (partida.estado !== 'iniciada' || !partida.nicknamesUnidos.includes(nickname)) continue
+            if (partida.jugadoresRetirados.has(nickname)) continue
+
+            partida.jugadoresRetirados.add(nickname)
+            partidasAbandonadas += 1
+
+            if (this.obtenerJugadoresActivos(partida).length === 0) {
+                this.eliminarPartidaIniciada(partida.codigo)
+                continue
+            }
+            if (partida.estadoJuego === 'terminada') continue
+
+            partida.jugadoresListos.delete(nickname)
+            partida.tablero?.abandonarJugador(nickname)
+            this.iniciarCuentaRegresivaSiTodosListos(partida)
+            this.notificarEstadoJuego(partida, [{ tipo: 'abandono', nickname }])
+        }
+
+        return partidasAbandonadas
+    }
+
+    /*
+     * Entradas: código de una partida iniciada.
+     * Salidas: detiene sus temporizadores y la quita de memoria.
+     * Restricciones: ninguna.
+     * Objetivo: liberar recursos de partidas sin participantes.
+     */
+    eliminarPartidaIniciada(codigo) {
+        const temporizadorInicio = this.partidasTemporizadoresInicio.get(codigo)
+        if (temporizadorInicio) clearTimeout(temporizadorInicio)
+        this.partidasTemporizadoresInicio.delete(codigo)
+        this.detenerTemporizadoresJuego(codigo)
+        this.partidas.delete(codigo)
     }
 
     /*
@@ -530,10 +606,10 @@ export default class PartidaManager {
         const partida = this.partidas.get(codigo)
         if (!partida || partida.estadoJuego !== 'enCurso' || !partida.tablero) return
 
-        partida.tablero.avanzar(this.configuracion.juego)
+        const eventos = partida.tablero.avanzar(this.configuracion.juego)
         const motivoFin = this.obtenerMotivoFinPartida(partida)
         if (motivoFin) this.finalizarPartida(partida, motivoFin)
-        this.notificarEstadoJuego(partida)
+        this.notificarEstadoJuego(partida, eventos)
     }
 
     /*
@@ -651,11 +727,12 @@ export default class PartidaManager {
         if (partida.tablero.serpientes[nickname]?.eliminada) {
             return { valido: false, mensaje: 'Tu serpiente fue eliminada.' }
         }
-        if (!partida.tablero.cambiarDireccion(nickname, direccion)) {
+        const resultado = partida.tablero.cambiarDireccion(nickname, direccion)
+        if (!resultado) {
             return { valido: false, mensaje: 'La dirección recibida no es válida.' }
         }
 
-        return { valido: true }
+        return resultado === 'ignorada' ? { valido: true, ignorado: true } : { valido: true }
     }
 
     /*

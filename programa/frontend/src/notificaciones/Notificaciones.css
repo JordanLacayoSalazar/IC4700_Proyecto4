@@ -1,0 +1,50 @@
+.pila-avisos {
+  position: fixed;
+  z-index: 1400;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  width: min(340px, calc(100vw - 36px));
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pila-avisos > * {
+  pointer-events: auto;
+}
+
+.aviso-notificacion.MuiAlert-root {
+  align-items: center;
+  border-radius: 10px;
+  background: #0e110ff2;
+  color: var(--texto-principal);
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 11px;
+  line-height: 1.5;
+  box-shadow: 0 12px 24px -12px #000000;
+  backdrop-filter: blur(4px);
+}
+
+.aviso-reconectando {
+  position: fixed;
+  z-index: 1500;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  border: 1px solid #ffb74d99;
+  border-radius: 999px;
+  background: #1d1608f2;
+  color: #ffcc80;
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 12px;
+  transform: translateX(-50%);
+  box-shadow: 0 10px 22px -10px #000000;
+}
+
+.aviso-reconectando .MuiCircularProgress-root {
+  color: #ffcc80;
+}

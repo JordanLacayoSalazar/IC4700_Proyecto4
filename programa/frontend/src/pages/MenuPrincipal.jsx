@@ -1,14 +1,17 @@
-import { useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Box, Button, Typography } from '@mui/material'
-import LogoutIcon from '@mui/icons-material/Logout'
 import LaunchIcon from '@mui/icons-material/Launch'
 import { LayoutGroup, motion } from 'motion/react'
 import NicknameApi from '../api/NicknameApi.js'
-import snakeIcon from '../assets/snake_icon.png'
+import PartidaApi from '../api/PartidaApi.js'
 import crearPartidaImagen from '../assets/crear_partida.png'
 import unirsePartidaImagen from '../assets/unirse_partida.png'
 import verRankingImagen from '../assets/ver_ranking.png'
+import Layout from '../components/Layout.jsx'
 import Modal from '../components/Modal.jsx'
+import NavegacionContext from '../components/NavegacionContext.js'
+import useNotificaciones from '../notificaciones/useNotificaciones.js'
+import useSocket from '../socket/useSocket.js'
 import Utilidades from '../utils/Utilidades.js'
 import CrearPartida from './CrearPartida.jsx'
 import UnirsePartida from './UnirsePartida.jsx'
@@ -16,9 +19,6 @@ import Ranking from './Ranking.jsx'
 import './styles/MenuPrincipal.css'
 
 const BotonMenu = motion.create(Button)
-const BotonSalir = motion.create(Button)
-const PantallaAnimada = motion.create(Box)
-const BarraAnimada = motion.create(Box)
 const ContenidoAnimado = motion.create(Box)
 const ImagenOpcionAnimada = motion.create(Box)
 const InterfazOpcionAnimada = motion.create(Box)
@@ -36,7 +36,11 @@ const opcionesMenu = [
  * Objetivo: presentar las opciones principales del juego y permitir salir liberando el nickname con confirmación.
  */
 function MenuPrincipal({ nickname, onSalir }) {
-  const [modalSalidaAbierto, setModalSalidaAbierto] = useState(false)
+  const [modalAbandonoAbierto, setModalAbandonoAbierto] = useState(false)
+  const [partidaEnJuego, setPartidaEnJuego] = useState(null)
+  const { versionConexion } = useSocket()
+  const { notificar } = useNotificaciones()
+  const versionIngresoRef = useRef(versionConexion)
   const [opcionActivaId, setOpcionActivaId] = useState(null)
   const [tamanoImagenOrigen, setTamanoImagenOrigen] = useState(null)
   const [estadoTransicion, setEstadoTransicion] = useState('inactiva') // 'inactiva' | 'regresando'
@@ -133,46 +137,61 @@ function MenuPrincipal({ nickname, onSalir }) {
     setEstadoTransicion('regresando')
   }
 
-  return (
-    <PantallaAnimada component="main" className="pagina-menu" initial={false} animate={{ opacity: 1 }} exit={{ opacity: 1 }}>
-      <BarraAnimada
-        component="header"
-        className="barra-menu"
-        initial={{ y: -36, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: -36, opacity: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <Box className="usuario-menu">
-          <Box component="img" className="icono-jugador-menu" src={snakeIcon} alt="" />
-          <Typography component="span">{nickname}</Typography>
-        </Box>
-        <Typography component="h1" className="titulo-barra-menu">Multijugador Snake</Typography>
-        <BotonSalir
-          className="boton-juego boton-salir"
-          variant="outlined"
-          startIcon={<LogoutIcon />}
-          onClick={() => {
-            Utilidades.quitarFocoActivo()
-            setModalSalidaAbierto(true)
-          }}
-          whileHover={{
-            backgroundColor: '#0ed145',
-            borderColor: '#4bfa839e',
-            color: '#061009',
-            boxShadow: '0 10px 18px -8px #0ed145cc',
-          }}
-          transition={{
-            backgroundColor: { duration: 0.1 },
-            borderColor: { duration: 0.1 },
-            color: { duration: 0.1 },
-            boxShadow: { duration: 0.25 },
-          }}
-        >
-          Salir
-        </BotonSalir>
-      </BarraAnimada>
+  /*
+   * Entradas: ninguna.
+   * Salidas: retira al jugador de salas y partidas en el servidor y regresa al menú.
+   * Restricciones: debe haber una opción activa.
+   * Objetivo: volver al menú desde la barra superior sin dejar cupos ni serpientes huérfanas.
+   */
+  async function volverAlMenuSaliendoDePartidas() {
+    setModalAbandonoAbierto(false)
+    await PartidaApi.salirDePartidas()
+    iniciarRetornoAlMenu()
+  }
 
+  /*
+   * Entradas: ninguna.
+   * Salidas: pide confirmación si hay una partida en juego; si no, vuelve al menú directamente.
+   * Restricciones: debe haber una opción activa y ninguna transición en curso.
+   * Objetivo: atender el botón Menú de la barra superior (RF-24).
+   */
+  function solicitarVolverAlMenu() {
+    if (partidaEnJuego) {
+      Utilidades.quitarFocoActivo()
+      setModalAbandonoAbierto(true)
+      return
+    }
+    volverAlMenuSaliendoDePartidas()
+  }
+
+  const manejarReconexion = useEffectEvent(async () => {
+    const respuesta = await NicknameApi.reservarNickname(nickname)
+    if (!respuesta.valido || !respuesta.reservado) {
+      notificar('Tu nickname fue tomado mientras estabas desconectado. Ingresa de nuevo.', 'error')
+      onSalir()
+      return
+    }
+    if (opcionActivaId && opcionActivaId !== '03' && estadoTransicion === 'inactiva') {
+      notificar('Se perdió la conexión y saliste de la partida.', 'warning')
+      iniciarRetornoAlMenu()
+    }
+  })
+
+  useEffect(() => {
+    if (versionConexion === versionIngresoRef.current) return
+    versionIngresoRef.current = versionConexion
+    manejarReconexion()
+  }, [versionConexion])
+
+  const valorNavegacion = useMemo(() => ({ establecerPartidaEnJuego: setPartidaEnJuego }), [])
+
+  return (
+    <Layout
+      nickname={nickname}
+      onSalir={onSalir}
+      onVolverMenu={opcionActivaId && estadoTransicion === 'inactiva' ? solicitarVolverAlMenu : null}
+    >
+      <NavegacionContext.Provider value={valorNavegacion}>
       <ContenidoAnimado
         component="section"
         className="contenido-menu"
@@ -277,37 +296,22 @@ function MenuPrincipal({ nickname, onSalir }) {
           </Box>
         </LayoutGroup>
       </ContenidoAnimado>
+      </NavegacionContext.Provider>
 
       <Modal
-        abierto={modalSalidaAbierto}
-        titulo="¿Salir del menú?"
-        mensaje="Al salir liberarás tu nickname único. Si otra persona lo reserva, tendrás que elegir uno diferente al volver."
-        onCerrar={() => setModalSalidaAbierto(false)}
+        abierto={modalAbandonoAbierto}
+        titulo="¿Abandonar la partida?"
+        mensaje="Tu serpiente saldrá del tablero y la partida seguirá sin ti."
+        onCerrar={() => setModalAbandonoAbierto(false)}
       >
-        <BotonSalir
-          className="boton-juego"
-          variant="text"
-          onClick={() => setModalSalidaAbierto(false)}
-        >
-          Cancelar
-        </BotonSalir>
-        <BotonSalir
-          className="boton-juego"
-          variant="contained"
-          onClick={() => {
-            setModalSalidaAbierto(false)
-            NicknameApi.liberarNickname().finally(onSalir)
-          }}
-          whileHover={{ backgroundColor: '#0ed145', color: '#061009' }}
-          transition={{
-            backgroundColor: { duration: 0.1 },
-            color: { duration: 0.1 },
-          }}
-        >
-          Salir
-        </BotonSalir>
+        <Button className="boton-juego" variant="text" onClick={() => setModalAbandonoAbierto(false)}>
+          Seguir jugando
+        </Button>
+        <Button className="boton-juego" variant="contained" onClick={volverAlMenuSaliendoDePartidas}>
+          Abandonar
+        </Button>
       </Modal>
-    </PantallaAnimada>
+    </Layout>
   )
 }
 

@@ -6,6 +6,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy'
 import Modal from '../components/Modal.jsx'
 import TableroJuego from '../components/TableroJuego.jsx'
 import PartidaApi from '../api/PartidaApi.js'
+import useNotificaciones from '../notificaciones/useNotificaciones.js'
 import Utilidades from '../utils/Utilidades.js'
 import './styles/SalaDeEspera.css'
 
@@ -35,6 +36,7 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
   const [modalUltimoJugadorAbierto, setModalUltimoJugadorAbierto] = useState(false)
   const [modalCancelacionAbierto, setModalCancelacionAbierto] = useState(false)
   const modalCancelacionMostradoRef = useRef(false)
+  const { notificar } = useNotificaciones()
   const [mensaje, setMensaje] = useState('')
   const [mensajeCopia, setMensajeCopia] = useState('')
   const [saliendo, setSaliendo] = useState(false)
@@ -74,7 +76,8 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
     Utilidades.quitarFocoActivo()
     modalCancelacionMostradoRef.current = true
     setModalCancelacionAbierto(true)
-  }, [])
+    notificar(`La partida ${partida.codigo} fue cancelada por tiempo de espera.`, 'warning')
+  }, [notificar, partida.codigo])
 
   /*
    * Entradas: color hexadecimal elegido en la paleta.

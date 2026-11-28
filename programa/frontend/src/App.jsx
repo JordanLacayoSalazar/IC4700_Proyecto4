@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import { Box } from '@mui/material'
 import IngresoNickname from './pages/IngresoNickname.jsx'
 import MenuPrincipal from './pages/MenuPrincipal.jsx'
+import { NotificacionesProvider } from './notificaciones/NotificacionesProvider.jsx'
 import { SocketProvider } from './socket/SocketProvider.jsx'
 
 /*
@@ -16,6 +17,7 @@ function App() {
 
   return (
     <SocketProvider>
+      <NotificacionesProvider>
       <Box className="app-shell">
         <Box
           className={`fondo-compartido fondo-cuadriculado ${nicknameActivo ? 'fondo-menu-suave' : ''}`}
@@ -27,6 +29,7 @@ function App() {
             : <IngresoNickname key="ingreso" onIngresar={setNicknameActivo} />}
         </AnimatePresence>
       </Box>
+      </NotificacionesProvider>
     </SocketProvider>
   )
 }

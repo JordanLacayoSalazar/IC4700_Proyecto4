@@ -1,5 +1,13 @@
 import { randomInt } from 'node:crypto'
 
+const DIRECCIONES = {
+    arriba: { fila: -1, columna: 0 },
+    abajo: { fila: 1, columna: 0 },
+    izquierda: { fila: 0, columna: -1 },
+    derecha: { fila: 0, columna: 1 },
+}
+const MAXIMO_DIRECCIONES_PENDIENTES = 3
+
 export default class Tablero {
     tamano
     celdasPorJugador
@@ -8,14 +16,14 @@ export default class Tablero {
     venenos
 
     /*
-     * Entradas: cantidad de jugadores y mapa de colores por nickname.
-     * Salidas: tablero cuadrado de 11n x 11n con serpientes y un alimento por jugador.
+     * Entradas: cantidad de jugadores, mapa de colores por nickname y celdas por jugador configuradas.
+     * Salidas: tablero cuadrado de (celdasPorJugador·n) x (celdasPorJugador·n) con serpientes y un alimento por jugador.
      * Restricciones: cantidadJugadores debe ser positiva y el mapa debe incluir los participantes.
      * Objetivo: representar el estado autoritativo centralizado para RF-10 a RF-16.
      */
     constructor(cantidadJugadores, jugadores, celdasPorJugador) {
         this.celdasPorJugador = celdasPorJugador
-        this.tamano = 11 * cantidadJugadores
+        this.tamano = celdasPorJugador * cantidadJugadores
         this.serpientes = {}
         this.alimentos = []
         this.venenos = []
@@ -23,12 +31,7 @@ export default class Tablero {
         const posicionesUsadas = new Set()
         for (const nickname of Object.keys(jugadores)) {
             const celda = this.obtenerCeldaLibre(posicionesUsadas)
-            const direccionesValidas = [
-                { fila: -1, columna: 0 },
-                { fila: 1, columna: 0 },
-                { fila: 0, columna: -1 },
-                { fila: 0, columna: 1 },
-            ].filter((direccion) => (
+            const direccionesValidas = Object.values(DIRECCIONES).filter((direccion) => (
                 celda.fila + direccion.fila >= 0
                 && celda.fila + direccion.fila < this.tamano
                 && celda.columna + direccion.columna >= 0
@@ -39,6 +42,7 @@ export default class Tablero {
                 color: jugadores[nickname]?.color || null,
                 cuerpo: [celda],
                 direccion: direccionesValidas[randomInt(direccionesValidas.length)],
+                direccionesPendientes: [],
                 alimentosComidos: 0,
                 venenosComidos: 0,
                 detenidaPorColision: false,
@@ -81,13 +85,14 @@ export default class Tablero {
 
     /*
      * Entradas: penalizaciones e inmovilización definidas en la configuración del juego.
-     * Salidas: mueve serpientes activas y procesa alimentos, venenos y colisiones.
+     * Salidas: lista de eventos { tipo, nickname, contra } de colisiones y venenos ocurridos en el movimiento.
      * Restricciones: los movimientos y colisiones se resuelven desde las posiciones previas al tick.
      * Objetivo: aplicar RF-13 a RF-16 de forma autoritativa en el servidor.
      */
     avanzar(configuracionJuego) {
         const movimientos = new Map()
-        const colisionadas = new Set()
+        const colisionadas = new Map()
+        const eventos = []
         const instanteActual = Date.now()
 
         for (const [nickname, serpiente] of Object.entries(this.serpientes)) {
@@ -103,6 +108,10 @@ export default class Tablero {
                 continue
             }
 
+            if (serpiente.direccionesPendientes.length > 0) {
+                serpiente.direccion = serpiente.direccionesPendientes.shift()
+            }
+
             const cabeza = serpiente.cuerpo[0]
             const nuevaCabeza = {
                 fila: cabeza.fila + serpiente.direccion.fila,
@@ -115,7 +124,7 @@ export default class Tablero {
                 || nuevaCabeza.columna < 0
                 || nuevaCabeza.columna >= this.tamano
             ) {
-                colisionadas.add(nickname)
+                this.registrarColision(colisionadas, nickname, 'borde')
                 continue
             }
 
@@ -126,14 +135,14 @@ export default class Tablero {
             const { nuevaCabeza } = movimiento
             const cuerpoPropio = this.serpientes[nickname].cuerpo.slice(1)
             if (cuerpoPropio.some((celda) => this.mismaCelda(celda, nuevaCabeza))) {
-                colisionadas.add(nickname)
+                this.registrarColision(colisionadas, nickname, 'sí misma')
             }
 
             for (const [otroNickname, otraSerpiente] of Object.entries(this.serpientes)) {
                 if (otroNickname === nickname || otraSerpiente.eliminada) continue
                 const cuerpoOtro = otraSerpiente.cuerpo.slice(1)
                 if (cuerpoOtro.some((celda) => this.mismaCelda(celda, nuevaCabeza))) {
-                    colisionadas.add(nickname)
+                    this.registrarColision(colisionadas, nickname, otroNickname)
                 }
             }
         }
@@ -156,8 +165,8 @@ export default class Tablero {
                 )
 
                 if (mismaDestinacion || chocanDeFrente) {
-                    colisionadas.add(nickname)
-                    colisionadas.add(otroNickname)
+                    this.registrarColision(colisionadas, nickname, otroNickname)
+                    this.registrarColision(colisionadas, otroNickname, nickname)
                 }
             }
         }
@@ -174,7 +183,7 @@ export default class Tablero {
 
                     const otroMovimiento = movimientos.get(otroNickname)
                     if (!otroMovimiento || colisionadas.has(otroNickname)) {
-                        colisionadas.add(nickname)
+                        this.registrarColision(colisionadas, nickname, otroNickname)
                         huboNuevaColision = true
                         break
                     }
@@ -187,6 +196,7 @@ export default class Tablero {
             if (serpiente.eliminada) continue
 
             if (colisionadas.has(nickname)) {
+                eventos.push({ tipo: 'colision', nickname, contra: colisionadas.get(nickname) })
                 const penalizacion = configuracionJuego.penalizacionColisionLargoSerpiente
                 serpiente.cuerpo.splice(Math.max(0, serpiente.cuerpo.length - penalizacion), penalizacion)
                 if (serpiente.cuerpo.length === 0) {
@@ -220,6 +230,7 @@ export default class Tablero {
             if (indiceVeneno >= 0) {
                 this.venenos.splice(indiceVeneno, 1)
                 serpiente.venenosComidos += 1
+                eventos.push({ tipo: 'veneno', nickname })
                 serpiente.cuerpo.splice(-configuracionJuego.veneno.penalizacionLargoSerpiente)
                 serpiente.inmovilizadaHasta = instanteActual
                     + configuracionJuego.veneno.inmovilizacionSegundosSerpiente * 1000
@@ -236,6 +247,34 @@ export default class Tablero {
                 this.alimentos.push(alimento)
             }
         }
+
+        return eventos
+    }
+
+    /*
+     * Entradas: mapa de colisiones del movimiento, nickname que chocó y contra qué chocó.
+     * Salidas: registra la colisión si ese nickname aún no tenía una.
+     * Restricciones: contra es 'borde', 'sí misma' o el nickname de otra serpiente.
+     * Objetivo: conservar la primera causa de cada choque para informar quién chocó.
+     */
+    registrarColision(colisionadas, nickname, contra) {
+        if (!colisionadas.has(nickname)) colisionadas.set(nickname, contra)
+    }
+
+    /*
+     * Entradas: nickname del jugador que abandonó la partida.
+     * Salidas: elimina su serpiente del tablero; false si no existe.
+     * Restricciones: el jugador debe pertenecer al tablero.
+     * Objetivo: liberar el espacio y dejar de mover la serpiente de quien se fue o se desconectó.
+     */
+    abandonarJugador(nickname) {
+        const serpiente = this.serpientes[nickname]
+        if (!serpiente) return false
+
+        serpiente.eliminada = true
+        serpiente.abandono = true
+        serpiente.cuerpo = []
+        return true
     }
 
     /*
@@ -308,23 +347,62 @@ export default class Tablero {
 
     /*
      * Entradas: nickname de jugador y dirección cardinal.
-     * Salidas: true si cambió la dirección; false si el jugador no existe o la dirección no es válida.
-     * Restricciones: solo se aceptan movimientos cardinales.
-     * Objetivo: actualizar la dirección de una serpiente para los controles posteriores al arranque.
+     * Salidas: 'aceptada' si se encoló o reanudó, 'ignorada' si es repetida, opuesta o la cola está llena; null si no es válida.
+     * Restricciones: solo se aceptan movimientos cardinales; nunca se permite girar hacia el propio cuello.
+     * Objetivo: encolar los giros para que ninguna pulsación rápida se pierda entre movimientos.
      */
     cambiarDireccion(nickname, direccion) {
-        const direcciones = {
-            arriba: { fila: -1, columna: 0 },
-            abajo: { fila: 1, columna: 0 },
-            izquierda: { fila: 0, columna: -1 },
-            derecha: { fila: 0, columna: 1 },
-        }
         const serpiente = this.serpientes[nickname]
-        if (!serpiente || serpiente.eliminada || !direcciones[direccion]) return false
+        const nuevaDireccion = DIRECCIONES[direccion]
+        if (!serpiente || serpiente.eliminada || !nuevaDireccion) return null
 
-        serpiente.direccion = direcciones[direccion]
-        serpiente.detenidaPorColision = false
-        return true
+        const tieneCuello = serpiente.cuerpo.length > 1
+        if (serpiente.detenidaPorColision) {
+            if (tieneCuello && this.sonOpuestas(nuevaDireccion, this.obtenerDireccionMovimiento(serpiente))) {
+                return 'ignorada'
+            }
+            serpiente.direccion = nuevaDireccion
+            serpiente.direccionesPendientes = []
+            serpiente.detenidaPorColision = false
+            return 'aceptada'
+        }
+
+        const referencia = serpiente.direccionesPendientes.at(-1)
+            || (tieneCuello ? this.obtenerDireccionMovimiento(serpiente) : serpiente.direccion)
+        if (
+            serpiente.direccionesPendientes.length >= MAXIMO_DIRECCIONES_PENDIENTES
+            || this.mismaCelda(nuevaDireccion, referencia)
+            || (tieneCuello && this.sonOpuestas(nuevaDireccion, referencia))
+        ) {
+            return 'ignorada'
+        }
+
+        serpiente.direccionesPendientes.push(nuevaDireccion)
+        return 'aceptada'
+    }
+
+    /*
+     * Entradas: serpiente con al menos dos celdas.
+     * Salidas: vector { fila, columna } del último paso que dio la cabeza.
+     * Restricciones: cuerpo[0] y cuerpo[1] deben ser celdas adyacentes.
+     * Objetivo: conocer hacia dónde se movió realmente la serpiente para no girar contra su cuello.
+     */
+    obtenerDireccionMovimiento(serpiente) {
+        return {
+            fila: serpiente.cuerpo[0].fila - serpiente.cuerpo[1].fila,
+            columna: serpiente.cuerpo[0].columna - serpiente.cuerpo[1].columna,
+        }
+    }
+
+    /*
+     * Entradas: dos vectores de dirección.
+     * Salidas: true si apuntan en sentidos contrarios.
+     * Restricciones: los vectores deben ser cardinales.
+     * Objetivo: descartar giros de 180 grados.
+     */
+    sonOpuestas(primeraDireccion, segundaDireccion) {
+        return primeraDireccion.fila === -segundaDireccion.fila
+            && primeraDireccion.columna === -segundaDireccion.columna
     }
 
     /*
@@ -353,11 +431,14 @@ export default class Tablero {
                     {
                         color: serpiente.color,
                         cuerpo: serpiente.cuerpo.map((celda) => ({ ...celda })),
+                        direccion: { ...serpiente.direccion },
+                        direccionesPendientes: serpiente.direccionesPendientes.map((paso) => ({ ...paso })),
                         alimentosComidos: serpiente.alimentosComidos,
                         venenosComidos: serpiente.venenosComidos,
                         detenidaPorColision: serpiente.detenidaPorColision,
                         inmovilizadaHasta: serpiente.inmovilizadaHasta,
                         eliminada: serpiente.eliminada,
+                        abandono: Boolean(serpiente.abandono),
                     },
                 ]),
             ),
