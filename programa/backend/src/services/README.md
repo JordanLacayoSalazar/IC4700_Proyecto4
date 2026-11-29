@@ -22,7 +22,8 @@ El servidor carga y valida `config.json` al arrancar mediante la clase `ConfigMa
 | `juego.celdasPorJugador` | Factor para calcular el tamaño del tablero (relacionado con RF-10). |
 | `juego.veneno.*` | Intervalo, límite, inmovilización y reducción por veneno (relacionado con RF-16). |
 | `colores` | Paleta disponible para las serpientes (relacionado con RF-08). |
-| `tematicas` | Temáticas permitidas. `estandar` es requerido. `fruitMix` es adicional (relacionado con RF-33). |
+| `juego.fruitMix.coloresFrutas` | Colores posibles de las frutas en la temática Fruit mix; cada fruta comida agrega una celda de su color (relacionado con RF-33). |
+| `tematicas` | Temáticas permitidas. `Estándar` es requerido. `Fruit mix` es adicional (relacionado con RF-33). |
 
 ## NicknameManager
 

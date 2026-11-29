@@ -2,14 +2,15 @@ import DIRECCION_SERVIDOR from './DireccionServidor.js'
 
 export default class RankingApi {
     /*
-     * Entradas: ninguna.
-     * Salidas: promesa con { valido, ganadores } o { valido: false, mensaje } si falla.
-     * Restricciones: el backend debe exponer GET /api/ranking.
-     * Objetivo: obtener el historial de ganadores guardado en la base de datos (RF-22).
+     * Entradas: temática a consultar, o null para usar la primera configurada.
+     * Salidas: promesa con { valido, tematicas, tematica, ranking } o { valido: false, mensaje } si falla.
+     * Restricciones: el backend debe exponer GET /api/ranking?tematica=.
+     * Objetivo: obtener el ranking histórico de una temática (RF-22).
      */
-    static async obtenerHistorialGanadores() {
+    static async obtenerRanking(tematica) {
         try {
-            const respuesta = await fetch(`${DIRECCION_SERVIDOR}/api/ranking`)
+            const consulta = tematica ? `?tematica=${encodeURIComponent(tematica)}` : ''
+            const respuesta = await fetch(`${DIRECCION_SERVIDOR}/api/ranking${consulta}`)
             const datos = await respuesta.json()
             if (!respuesta.ok || !datos.valido) {
                 return { valido: false, mensaje: datos.mensaje || 'No se pudo obtener el ranking.' }

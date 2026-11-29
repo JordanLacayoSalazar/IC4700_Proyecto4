@@ -14,19 +14,21 @@ export default class Tablero {
     serpientes
     alimentos
     venenos
+    coloresFrutas
 
     /*
-     * Entradas: cantidad de jugadores, mapa de colores por nickname y celdas por jugador configuradas.
+     * Entradas: cantidad de jugadores, mapa de colores por nickname, celdas por jugador y colores de frutas (vacío si no es Fruit mix).
      * Salidas: tablero cuadrado de (celdasPorJugador·n) x (celdasPorJugador·n) con serpientes y un alimento por jugador.
      * Restricciones: cantidadJugadores debe ser positiva y el mapa debe incluir los participantes.
-     * Objetivo: representar el estado autoritativo centralizado para RF-10 a RF-16.
+     * Objetivo: representar el estado autoritativo centralizado para RF-10 a RF-16 y RF-33.
      */
-    constructor(cantidadJugadores, jugadores, celdasPorJugador) {
+    constructor(cantidadJugadores, jugadores, celdasPorJugador, coloresFrutas = []) {
         this.celdasPorJugador = celdasPorJugador
         this.tamano = celdasPorJugador * cantidadJugadores
         this.serpientes = {}
         this.alimentos = []
         this.venenos = []
+        this.coloresFrutas = coloresFrutas
 
         const posicionesUsadas = new Set()
         for (const nickname of Object.keys(jugadores)) {
@@ -41,6 +43,7 @@ export default class Tablero {
             this.serpientes[nickname] = {
                 color: jugadores[nickname]?.color || null,
                 cuerpo: [celda],
+                coloresCuerpo: [null],
                 direccion: direccionesValidas[randomInt(direccionesValidas.length)],
                 direccionesPendientes: [],
                 alimentosComidos: 0,
@@ -52,7 +55,34 @@ export default class Tablero {
         }
 
         for (let indice = 0; indice < Object.keys(jugadores).length; indice += 1) {
-            this.alimentos.push(this.obtenerCeldaLibre(posicionesUsadas))
+            this.alimentos.push(this.crearAlimento(posicionesUsadas))
+        }
+    }
+
+    /*
+     * Entradas: conjunto de celdas ocupadas.
+     * Salidas: alimento { fila, columna, color } en una celda libre, o null si no hay espacio.
+     * Restricciones: color es null fuera de la temática Fruit mix.
+     * Objetivo: crear comida normal o frutas de colores aleatorios (RF-33).
+     */
+    crearAlimento(posicionesUsadas) {
+        const celda = this.obtenerCeldaLibre(posicionesUsadas)
+        if (!celda) return null
+        const color = this.coloresFrutas.length > 0
+            ? this.coloresFrutas[randomInt(this.coloresFrutas.length)]
+            : null
+        return { ...celda, color }
+    }
+
+    /*
+     * Entradas: serpiente cuyo cuerpo pudo cambiar de largo.
+     * Salidas: recorta coloresCuerpo para que no tenga más elementos que el cuerpo.
+     * Restricciones: coloresCuerpo[0] corresponde a la cabeza.
+     * Objetivo: evitar que reaparezcan colores de celdas que se perdieron por choques o veneno.
+     */
+    ajustarColoresCuerpo(serpiente) {
+        if (serpiente.coloresCuerpo.length > serpiente.cuerpo.length) {
+            serpiente.coloresCuerpo.length = serpiente.cuerpo.length
         }
     }
 
@@ -199,6 +229,7 @@ export default class Tablero {
                 eventos.push({ tipo: 'colision', nickname, contra: colisionadas.get(nickname) })
                 const penalizacion = configuracionJuego.penalizacionColisionLargoSerpiente
                 serpiente.cuerpo.splice(Math.max(0, serpiente.cuerpo.length - penalizacion), penalizacion)
+                this.ajustarColoresCuerpo(serpiente)
                 if (serpiente.cuerpo.length === 0) {
                     serpiente.eliminada = true
                 } else {
@@ -220,7 +251,8 @@ export default class Tablero {
             serpiente.cuerpo.unshift(nuevaCabeza)
 
             if (indiceAlimento >= 0) {
-                this.alimentos.splice(indiceAlimento, 1)
+                const [alimentoComido] = this.alimentos.splice(indiceAlimento, 1)
+                serpiente.coloresCuerpo.push(alimentoComido.color || null)
                 serpiente.alimentosComidos += 1
                 alimentosConsumidos += 1
             } else {
@@ -232,6 +264,7 @@ export default class Tablero {
                 serpiente.venenosComidos += 1
                 eventos.push({ tipo: 'veneno', nickname })
                 serpiente.cuerpo.splice(-configuracionJuego.veneno.penalizacionLargoSerpiente)
+                this.ajustarColoresCuerpo(serpiente)
                 serpiente.inmovilizadaHasta = instanteActual
                     + configuracionJuego.veneno.inmovilizacionSegundosSerpiente * 1000
                 if (serpiente.cuerpo.length === 0) serpiente.eliminada = true
@@ -242,7 +275,7 @@ export default class Tablero {
             const posicionesUsadas = this.obtenerPosicionesOcupadas()
 
             for (let indice = 0; indice < alimentosConsumidos; indice += 1) {
-                const alimento = this.obtenerCeldaLibre(posicionesUsadas)
+                const alimento = this.crearAlimento(posicionesUsadas)
                 if (!alimento) break
                 this.alimentos.push(alimento)
             }
@@ -274,6 +307,7 @@ export default class Tablero {
         serpiente.eliminada = true
         serpiente.abandono = true
         serpiente.cuerpo = []
+        serpiente.coloresCuerpo = []
         return true
     }
 
@@ -431,6 +465,7 @@ export default class Tablero {
                     {
                         color: serpiente.color,
                         cuerpo: serpiente.cuerpo.map((celda) => ({ ...celda })),
+                        coloresCuerpo: [...serpiente.coloresCuerpo],
                         direccion: { ...serpiente.direccion },
                         direccionesPendientes: serpiente.direccionesPendientes.map((paso) => ({ ...paso })),
                         alimentosComidos: serpiente.alimentosComidos,

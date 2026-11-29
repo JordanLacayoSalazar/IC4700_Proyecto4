@@ -2,11 +2,12 @@ import { randomInt } from 'node:crypto'
 import Partida from '../models/Partida.js'
 import ValidadorEntradas from '../utils/ValidadorEntradas.js'
 import Tablero from '../game/Tablero.js'
+import ConfigManager from './ConfigManager.js'
 
 export default class PartidaManager {
     configuracion
     repositorioPartidas
-    partidas = new Map() // Ej: { 'ABC123' => ObjPartida }
+    partidas = new Map()
     partidasTemporizadoresExpiracion = new Map()
     partidasTemporizadoresInicio = new Map()
     partidasIntervalosMovimiento = new Map()
@@ -177,6 +178,7 @@ export default class PartidaManager {
             cantidadJugadores: partida.cantidadJugadores,
             cantidadJugadoresUnidos: partida.nicknamesUnidos.length,
             jugadoresUnidos: [...partida.nicknamesUnidos],
+            anfitrion: partida.nicknamesUnidos[0] || null,
             colorPorNickname: Object.fromEntries(partida.colorPorNickname),
             paletaColores: [...this.configuracion.colores],
             coloresOcupados,
@@ -325,6 +327,42 @@ export default class PartidaManager {
     }
 
     /*
+     * Entradas: código de partida, nickname que solicita el cambio y nueva configuración.
+     * Salidas: resultado de validación y resumen actualizado de la sala si fue aceptada.
+     * Restricciones: solo el anfitrión (primer jugador de la sala) puede editar, la partida debe seguir esperando
+     *                y la cantidad de jugadores no puede ser menor que los ya unidos.
+     * Objetivo: permitir cambiar tipo de juego, objetivo, temática y cantidad de jugadores después de crear la partida.
+     */
+    editarPartida(codigo, nickname, datosPartida) {
+        const partida = this.partidas.get(codigo)
+        if (!partida || partida.estado !== 'esperando') {
+            return { valido: false, mensaje: 'La partida ya no está disponible para editarse.' }
+        }
+
+        if (partida.nicknamesUnidos[0] !== nickname) {
+            return { valido: false, mensaje: 'Solo el anfitrión puede editar la partida.' }
+        }
+
+        const resultadoValidacion = this.validarDatosCreacion(datosPartida)
+        if (!resultadoValidacion.valido) return resultadoValidacion
+
+        if (datosPartida.cantidadJugadores < partida.nicknamesUnidos.length) {
+            return {
+                valido: false,
+                campo: 'cantidadJugadores',
+                mensaje: `Ya hay ${partida.nicknamesUnidos.length} jugadores en la sala; no puedes poner menos.`,
+            }
+        }
+
+        partida.tipoJuego = datosPartida.tipoJuego.trim().toLowerCase()
+        partida.valorObjetivo = datosPartida.valorObjetivo
+        partida.tematica = datosPartida.tematica
+        partida.cantidadJugadores = datosPartida.cantidadJugadores
+        this.notificarCambioPartidas(codigo)
+        return { valido: true, partida: this.crearResumenPartida(partida) }
+    }
+
+    /*
      * Entradas: partida, nickname que solicita un color y valor de color solicitado.
      * Salidas: objeto válido o error que explica por qué no puede reservarse el color.
      * Restricciones: el color debe aparecer en config.json y no pertenecer a otro jugador.
@@ -363,7 +401,6 @@ export default class PartidaManager {
         const partida = new Partida({
             codigo: this.generarCodigoUnico(),
             tipoJuego: datosPartida.tipoJuego.trim().toLowerCase(),
-            // En Tiempo, el valorObjetivo son minutos, y en Largo, es la longitud que la serpiente debe alcanzar.
             valorObjetivo: datosPartida.valorObjetivo,
             tematica: datosPartida.tematica,
             cantidadJugadores: datosPartida.cantidadJugadores,
@@ -564,6 +601,7 @@ export default class PartidaManager {
 
         partida.estadoJuego = 'enCurso'
         partida.inicioEn = null
+        partida.fechaInicioJuego = Date.now()
         partida.fechaFinJuego = partida.tipoJuego === 'tiempo'
             ? Date.now() + partida.valorObjetivo * 60 * 1000
             : null
@@ -654,6 +692,8 @@ export default class PartidaManager {
                 nickname,
                 color: serpiente.color,
                 largoFinal: serpiente.cuerpo.length,
+                alimentosComidos: serpiente.alimentosComidos,
+                venenosComidos: serpiente.venenosComidos,
             }))
             .sort((primero, segundo) => (
                 segundo.largoFinal - primero.largoFinal
@@ -685,6 +725,9 @@ export default class PartidaManager {
             tipoJuego: partida.tipoJuego,
             valorObjetivo: partida.valorObjetivo,
             motivoFin,
+            duracionSegundos: partida.fechaInicioJuego
+                ? Math.round((Date.now() - partida.fechaInicioJuego) / 1000)
+                : null,
             ganadores,
             esEmpate: ganadores.length > 1,
             jugadores: jugadoresConPuesto,
@@ -871,6 +914,9 @@ export default class PartidaManager {
                 partida.cantidadJugadores,
                 jugadoresConColor,
                 this.configuracion.juego.celdasPorJugador,
+                ConfigManager.esTematicaFruitMix(partida.tematica)
+                    ? this.configuracion.juego.fruitMix?.coloresFrutas || []
+                    : [],
             )
             partida.estado = 'iniciada'
 

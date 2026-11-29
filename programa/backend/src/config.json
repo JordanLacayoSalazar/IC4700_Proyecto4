@@ -20,6 +20,16 @@
             "cantidadMaxima": 3,
             "inmovilizacionSegundosSerpiente": 3,
             "penalizacionLargoSerpiente": 1
+        },
+        "fruitMix": {
+            "coloresFrutas": [
+                "#ff3b3b",
+                "#ff9f1c",
+                "#ffe14d",
+                "#7bd35a",
+                "#ff5fa2",
+                "#3ea6ff"
+            ]
         }
     },
     "colores": [
@@ -39,7 +49,8 @@
         "#ffffff"
     ],
     "tematicas": [
-        "Estándar"
+        "Estándar",
+        "Fruit mix"
     ],
     "baseDatos": {
         "nombre": "snake",

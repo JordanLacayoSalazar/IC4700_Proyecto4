@@ -349,7 +349,8 @@ function TableroJuego({
         contexto.strokeStyle = '#061009'
         contexto.lineWidth = Math.max(1, tamanoCelda * 0.08)
 
-        for (const celda of serpiente.cuerpo) {
+        for (const [indiceCelda, celda] of serpiente.cuerpo.entries()) {
+          contexto.fillStyle = (indiceCelda > 0 && serpiente.coloresCuerpo?.[indiceCelda]) || serpiente.color || '#ffffff'
           contexto.fillRect(
             celda.columna * tamanoCelda,
             celda.fila * tamanoCelda,
@@ -368,8 +369,8 @@ function TableroJuego({
         contexto.restore()
       }
 
-      contexto.fillStyle = '#ff4b3e'
       for (const alimento of tablero.alimentos || []) {
+        contexto.fillStyle = alimento.color || '#ff4b3e'
         contexto.beginPath()
         contexto.arc(
           (alimento.columna + 0.5) * tamanoCelda,
@@ -379,6 +380,15 @@ function TableroJuego({
           Math.PI * 2,
         )
         contexto.fill()
+        if (alimento.color) {
+          contexto.fillStyle = '#2f9e44'
+          contexto.fillRect(
+            (alimento.columna + 0.5) * tamanoCelda,
+            (alimento.fila + 0.08) * tamanoCelda,
+            tamanoCelda * 0.2,
+            tamanoCelda * 0.16,
+          )
+        }
       }
 
       contexto.fillStyle = '#b14cff'
@@ -451,6 +461,8 @@ function TableroJuego({
                   <th scope="col">Puesto</th>
                   <th scope="col">Jugador</th>
                   <th scope="col">Largo final</th>
+                  <th scope="col">Comida</th>
+                  <th scope="col">Veneno</th>
                 </tr>
               </thead>
               <tbody>
@@ -473,6 +485,8 @@ function TableroJuego({
                       </Box>
                     </td>
                     <td>{jugador.largoFinal}</td>
+                    <td>{jugador.alimentosComidos ?? 0}</td>
+                    <td>{jugador.venenosComidos ?? 0}</td>
                   </tr>
                 ))}
               </tbody>

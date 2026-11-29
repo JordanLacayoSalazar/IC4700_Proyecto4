@@ -3,6 +3,8 @@ import { Alert, Box, Button, Typography } from '@mui/material'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import BlockIcon from '@mui/icons-material/Block'
 import ContentCopyIcon from '@mui/icons-material/ContentCopy'
+import EditIcon from '@mui/icons-material/Edit'
+import FormularioPartida from '../components/FormularioPartida.jsx'
 import Modal from '../components/Modal.jsx'
 import TableroJuego from '../components/TableroJuego.jsx'
 import PartidaApi from '../api/PartidaApi.js'
@@ -23,6 +25,31 @@ function calcularSegundosRestantes(fechaExpiracion) {
 }
 
 /*
+ * Entradas: resumen de partida enviado por el servidor.
+ * Salidas: objeto { tipoJuego, valorObjetivo, tematica, cantidadJugadores }.
+ * Restricciones: el resumen debe incluir esos cuatro campos.
+ * Objetivo: separar la configuración editable del resto de datos de la sala.
+ */
+function extraerConfiguracion(resumenPartida) {
+  return {
+    tipoJuego: resumenPartida.tipoJuego,
+    valorObjetivo: resumenPartida.valorObjetivo,
+    tematica: resumenPartida.tematica,
+    cantidadJugadores: resumenPartida.cantidadJugadores,
+  }
+}
+
+/*
+ * Entradas: dos configuraciones de partida.
+ * Salidas: true si alguno de sus campos es distinto.
+ * Restricciones: ambas deben venir de extraerConfiguracion.
+ * Objetivo: detectar cuándo el anfitrión cambió la partida para avisar a los demás.
+ */
+function configuracionCambio(anterior, nueva) {
+  return Object.keys(nueva).some((campo) => anterior[campo] !== nueva[campo])
+}
+
+/*
  * Entradas: partida creada por el servidor y función para volver al menú.
  * Salidas: código copiable, tiempo restante y confirmación de salida para el último jugador.
  * Restricciones: partida debe incluir código y fechaExpiracion válidos; necesita conexión con el servidor.
@@ -31,6 +58,11 @@ function calcularSegundosRestantes(fechaExpiracion) {
 function SalaDeEspera({ partida, nickname, onVolver }) {
   const [segundosRestantes, setSegundosRestantes] = useState(() => calcularSegundosRestantes(partida.fechaExpiracion))
   const [cantidadJugadores, setCantidadJugadores] = useState(partida.jugadoresUnidos.length)
+  const [configuracion, setConfiguracion] = useState(() => extraerConfiguracion(partida))
+  const configuracionRef = useRef(configuracion)
+  const [anfitrion, setAnfitrion] = useState(partida.anfitrion ?? partida.jugadoresUnidos[0])
+  const [opcionesEdicion, setOpcionesEdicion] = useState(null)
+  const [abriendoEdicion, setAbriendoEdicion] = useState(false)
   const [coloresPartida, setColoresPartida] = useState(partida.colorPorNickname)
   const [colorSeleccionado, setColorSeleccionado] = useState(partida.colorPorNickname[nickname] || '')
   const [modalUltimoJugadorAbierto, setModalUltimoJugadorAbierto] = useState(false)
@@ -75,6 +107,7 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
 
     Utilidades.quitarFocoActivo()
     modalCancelacionMostradoRef.current = true
+    setOpcionesEdicion(null)
     setModalCancelacionAbierto(true)
     notificar(`La partida ${partida.codigo} fue cancelada por tiempo de espera.`, 'warning')
   }, [notificar, partida.codigo])
@@ -96,6 +129,42 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
 
     setColoresPartida(respuesta.partida.colorPorNickname)
     setColorSeleccionado(respuesta.partida.colorPorNickname[nickname])
+  }
+
+  /*
+   * Entradas: ninguna.
+   * Salidas: carga las opciones del servidor y muestra el formulario de edición.
+   * Restricciones: solo se ofrece al anfitrión mientras la partida está en espera.
+   * Objetivo: permitir cambiar la configuración de la partida ya creada.
+   */
+  async function abrirEdicion() {
+    setMensaje('')
+    setAbriendoEdicion(true)
+    const respuesta = await PartidaApi.obtenerOpcionesCreacion()
+    setAbriendoEdicion(false)
+    if (!respuesta.valido) {
+      setMensaje(respuesta.mensaje || 'No se pudieron cargar las opciones de la partida.')
+      return
+    }
+    setOpcionesEdicion(respuesta.opciones)
+  }
+
+  /*
+   * Entradas: nueva configuración elegida en el formulario.
+   * Salidas: respuesta del servidor; si es válida, vuelve a la sala con los datos actualizados.
+   * Restricciones: el servidor rechaza la edición si el jugador ya no es el anfitrión.
+   * Objetivo: guardar los cambios de la partida en el servidor.
+   */
+  async function guardarEdicion(datosPartida) {
+    const respuesta = await PartidaApi.editarPartida(partida.codigo, datosPartida)
+    if (respuesta.valido) {
+      const nuevaConfiguracion = extraerConfiguracion(respuesta.partida)
+      configuracionRef.current = nuevaConfiguracion
+      setConfiguracion(nuevaConfiguracion)
+      setOpcionesEdicion(null)
+      notificar('La partida se actualizó.', 'success')
+    }
+    return respuesta
   }
 
   /*
@@ -195,6 +264,16 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       setCantidadJugadores(partidaActualizada.cantidadJugadoresUnidos)
       setColoresPartida(partidaActualizada.colorPorNickname)
       setColorSeleccionado(partidaActualizada.colorPorNickname[nickname] || '')
+
+      const nuevoAnfitrion = partidaActualizada.anfitrion ?? partidaActualizada.jugadoresUnidos[0]
+      const nuevaConfiguracion = extraerConfiguracion(partidaActualizada)
+      if (configuracionCambio(configuracionRef.current, nuevaConfiguracion) && nuevoAnfitrion !== nickname) {
+        notificar('El anfitrión cambió la configuración de la partida.', 'info')
+      }
+      configuracionRef.current = nuevaConfiguracion
+      setConfiguracion(nuevaConfiguracion)
+      setAnfitrion(nuevoAnfitrion)
+      if (nuevoAnfitrion !== nickname) setOpcionesEdicion(null)
     }
 
     /*
@@ -230,14 +309,15 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       PartidaApi.dejarDeEscucharCancelacionPartida(informarCancelacionPartida)
       PartidaApi.dejarDeEscucharCargaJuego(cargarTableroCompartido)
     }
-  }, [partida.codigo, nickname, mostrarAvisoCancelacion])
+  }, [partida.codigo, nickname, mostrarAvisoCancelacion, notificar])
 
   const paletaColores = partida.paletaColores
 
   const jugadoresSala = Object.entries(coloresPartida)
-  const espaciosLibres = Math.max(0, partida.cantidadJugadores - jugadoresSala.length)
+  const espaciosLibres = Math.max(0, configuracion.cantidadJugadores - jugadoresSala.length)
   const todosTienenColor = Object.values(coloresPartida).every((color) => Boolean(color))
-  const puedeEntrar = cantidadJugadores === partida.cantidadJugadores && todosTienenColor
+  const puedeEntrar = cantidadJugadores === configuracion.cantidadJugadores && todosTienenColor
+  const esAnfitrion = anfitrion === nickname
 
   const minutos = String(Math.floor(segundosRestantes / 60)).padStart(2, '0')
   const segundos = String(segundosRestantes % 60).padStart(2, '0')
@@ -248,10 +328,29 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
         tablero={tableroCargado}
         codigoPartida={partida.codigo}
         nickname={nickname}
-        cantidadJugadores={partida.cantidadJugadores}
+        cantidadJugadores={configuracion.cantidadJugadores}
         objetivoPartida={objetivoPartida}
         onVolver={onVolver}
       />
+    )
+  }
+
+  if (opcionesEdicion) {
+    return (
+      <FormularioPartida
+        opciones={opcionesEdicion}
+        valoresIniciales={configuracion}
+        textoEnviar="Guardar cambios"
+        onEnviar={guardarEdicion}
+      >
+        <Box className="encabezado-creacion">
+          <Button className="volver-creacion" startIcon={<ArrowBackIcon />} onClick={() => setOpcionesEdicion(null)}>
+            Volver a la sala
+          </Button>
+          <Typography component="h2">Editar partida {partida.codigo}</Typography>
+          <Typography component="p">Los cambios se aplican para todos los jugadores de la sala.</Typography>
+        </Box>
+      </FormularioPartida>
     )
   }
 
@@ -267,12 +366,35 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       >
         Copiar código
       </Button>
+      <Box className="configuracion-sala-espera">
+        <Typography component="p">
+          <span>Modo</span>
+          {configuracion.tipoJuego === 'tiempo'
+            ? `Tiempo · ${configuracion.valorObjetivo} min`
+            : `Largo · meta ${configuracion.valorObjetivo} celdas`}
+        </Typography>
+        <Typography component="p">
+          <span>Temática</span>
+          {configuracion.tematica}
+        </Typography>
+        {esAnfitrion && (
+          <Button
+            className="boton-juego boton-copiar-sala"
+            variant="outlined"
+            startIcon={<EditIcon />}
+            onClick={abrirEdicion}
+            disabled={abriendoEdicion}
+          >
+            {abriendoEdicion ? 'Cargando...' : 'Editar partida'}
+          </Button>
+        )}
+      </Box>
       <Typography component="p" className="temporizador-sala-espera">
         Tiempo para iniciar: <span>{minutos}:{segundos}</span>
       </Typography>
       <Box className="jugadores-sala-espera">
         <Typography component="p" className="contador-jugadores-sala" role="status" aria-live="polite">
-          {cantidadJugadores} de {partida.cantidadJugadores} jugadores
+          {cantidadJugadores} de {configuracion.cantidadJugadores} jugadores
         </Typography>
         <Box component="ul" className="lista-jugadores-sala">
           {jugadoresSala.map(([nicknameJugador, colorJugador], indice) => (
@@ -330,22 +452,24 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       </Box>
       {mensajeCopia && <Typography component="p" className="mensaje-sala-espera">{mensajeCopia}</Typography>}
       {mensaje && <Alert severity="error">{mensaje}</Alert>}
-      <Button
-        className="boton-juego boton-entrar-sala"
-        variant="contained"
-        onClick={entrarAlJuego}
-        disabled={!puedeEntrar || entrando}
-      >
-        {entrando ? 'Cargando tablero...' : puedeEntrar ? 'Entrar' : 'Esperando jugadores'}
-      </Button>
-      <Button
-        className="boton-juego boton-volver-sala"
-        startIcon={<ArrowBackIcon />}
-        onClick={solicitarRetiro}
-        disabled={saliendo}
-      >
-        Volver al menú
-      </Button>
+      <Box className="acciones-sala-espera">
+        <Button
+          className="boton-juego boton-volver-sala"
+          startIcon={<ArrowBackIcon />}
+          onClick={solicitarRetiro}
+          disabled={saliendo}
+        >
+          Volver al menú
+        </Button>
+        <Button
+          className="boton-juego boton-entrar-sala"
+          variant="contained"
+          onClick={entrarAlJuego}
+          disabled={!puedeEntrar || entrando}
+        >
+          {entrando ? 'Cargando tablero...' : puedeEntrar ? 'Entrar' : 'Esperando jugadores'}
+        </Button>
+      </Box>
 
       <Modal
         abierto={modalUltimoJugadorAbierto}

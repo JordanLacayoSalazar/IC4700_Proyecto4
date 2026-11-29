@@ -73,8 +73,9 @@
 
 .contenedor-tabla-ranking {
   min-height: 0;
-  flex: 1 1 auto;
-  overflow: auto;
+  flex: 0 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--borde-sutil);
   border-radius: 11px;
 }
@@ -82,14 +83,32 @@
 .tabla-ranking {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: 11px;
 }
 
 .tabla-ranking th,
 .tabla-ranking td {
-  padding: 11px 14px;
+  padding: 11px 12px;
   text-align: left;
   white-space: nowrap;
+}
+
+.tabla-ranking th:nth-child(1) {
+  width: 44px;
+}
+
+.tabla-ranking th:nth-child(3) {
+  width: 72px;
+}
+
+.tabla-ranking th:nth-child(4) {
+  width: 104px;
+}
+
+.tabla-ranking .jugador-ranking {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tabla-ranking thead th {
@@ -124,4 +143,36 @@
 
 .codigo-ranking {
   letter-spacing: 0.08em;
+}
+
+.selector-modo-ranking.MuiToggleButtonGroup-root {
+  align-self: flex-start;
+  margin-block: 4px;
+}
+
+.selector-modo-ranking .MuiToggleButton-root {
+  padding: 7px 14px;
+  border-color: var(--verde-borde);
+  color: var(--texto-secundario);
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 11px;
+  text-transform: none;
+}
+
+.selector-modo-ranking .MuiToggleButton-root.Mui-selected,
+.selector-modo-ranking .MuiToggleButton-root.Mui-selected:hover {
+  background-color: var(--verde-acento);
+  color: #061009;
+}
+
+.tabla-ranking tbody tr.puesto-ranking-1 td:first-child {
+  color: #ffd23e;
+}
+
+.tabla-ranking tbody tr.puesto-ranking-2 td:first-child {
+  color: #c9d4cc;
+}
+
+.tabla-ranking tbody tr.puesto-ranking-3 td:first-child {
+  color: #d98b4a;
 }

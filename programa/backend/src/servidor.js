@@ -69,7 +69,7 @@ class Servidor {
      * Objetivo: habilitar la consulta del historial de ganadores.
      */
     configurarControladorRanking() {
-        this.rankingController = new RankingController(this.repositorioPartidas)
+        this.rankingController = new RankingController(this.repositorioPartidas, this.configuracion.tematicas)
         this.rankingController.iniciar(this.app)
     }
 

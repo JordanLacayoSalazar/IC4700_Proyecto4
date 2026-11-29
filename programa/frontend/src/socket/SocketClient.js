@@ -3,8 +3,7 @@ import DIRECCION_SERVIDOR from '../api/DireccionServidor.js'
 
 export default class SocketClient {
     static socket = io(DIRECCION_SERVIDOR, {
-        // Evita abrir la conexión al cargar la página. Debe conectarse manualmente cuando se realice alguna operación (ej: validar nicknames).
-        autoConnect: false
+        autoConnect: false,
     })
 
     static escuchadoresConexion = null

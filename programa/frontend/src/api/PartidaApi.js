@@ -72,6 +72,16 @@ export default class PartidaApi {
   }
 
   /*
+   * Entradas: código de partida y nueva configuración (tipoJuego, valorObjetivo, tematica, cantidadJugadores).
+   * Salidas: acuse con la sala actualizada o el error de validación.
+   * Restricciones: solo el anfitrión puede editar y la partida debe seguir en espera.
+   * Objetivo: cambiar la configuración de una partida ya creada.
+   */
+  static editarPartida(codigoPartida, datosPartida) {
+    return this.emitirConRespuesta('partida:editar', { codigoPartida, datosPartida })
+  }
+
+  /*
    * Entradas: código de partida del jugador que presiona U.
    * Salidas: acuse con el estado de preparación o la cuenta regresiva iniciada.
    * Restricciones: requiere conexión activa y que el jugador pertenezca a la partida.

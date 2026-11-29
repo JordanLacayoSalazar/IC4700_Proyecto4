@@ -15,6 +15,7 @@ export default class Partida {
     jugadoresListos = new Set()
     jugadoresRetirados = new Set()
     inicioEn = null
+    fechaInicioJuego = null
     fechaFinJuego = null
     resultadoPartida = null
 
@@ -30,7 +31,7 @@ export default class Partida {
         this.valorObjetivo = valorObjetivo
         this.tematica = tematica
         this.cantidadJugadores = cantidadJugadores
-        this.nicknameAnfitrion = nicknameAnfitrion // El creador es el primer anfitrión
+        this.nicknameAnfitrion = nicknameAnfitrion
         this.nicknamesUnidos = [nicknameAnfitrion]
         this.colorPorNickname.set(nicknameAnfitrion, null)
         this.estado = 'esperando'

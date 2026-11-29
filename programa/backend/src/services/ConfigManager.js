@@ -150,6 +150,36 @@ export default class ConfigManager {
         this.verificarEnteroPositivo(juego.veneno.cantidadMaxima, 'juego.veneno.cantidadMaxima')
         this.verificarEnteroPositivo(juego.veneno.inmovilizacionSegundosSerpiente, 'juego.veneno.inmovilizacionSegundosSerpiente')
         this.verificarEnteroPositivo(juego.veneno.penalizacionLargoSerpiente, 'juego.veneno.penalizacionLargoSerpiente')
+        this.verificarFruitMix(juego.fruitMix)
+    }
+
+    /*
+     * Entradas: sección juego.fruitMix de la configuración.
+     * Salidas: lanza un error si no hay colores de frutas válidos.
+     * Restricciones: coloresFrutas debe ser una lista no vacía de colores hexadecimales de seis dígitos.
+     * Objetivo: validar los colores que tendrán las frutas en la temática Fruit mix (RF-33).
+     */
+    static verificarFruitMix(fruitMix) {
+        if (!validadorEntradas.esObjetoJSON(fruitMix)) {
+            throw new Error('La sección "juego.fruitMix" debe ser un objeto JSON.')
+        }
+        const { coloresFrutas } = fruitMix
+        if (!Array.isArray(coloresFrutas) || coloresFrutas.length === 0) {
+            throw new Error('"juego.fruitMix.coloresFrutas" debe ser una lista con al menos un color.')
+        }
+        if (coloresFrutas.some((color) => typeof color !== 'string' || !/^#[\da-fA-F]{6}$/.test(color))) {
+            throw new Error('Cada color de "juego.fruitMix.coloresFrutas" debe ser hexadecimal de seis dígitos.')
+        }
+    }
+
+    /*
+     * Entradas: nombre de una temática.
+     * Salidas: true si corresponde a Fruit mix, sin distinguir mayúsculas, espacios ni tildes.
+     * Restricciones: tematica debe ser un texto.
+     * Objetivo: decidir si el tablero debe usar frutas de colores (RF-33).
+     */
+    static esTematicaFruitMix(tematica) {
+        return typeof tematica === 'string' && this.normalizarNombreTematica(tematica).replace(/\s+/g, '') === 'fruitmix'
     }
 
     /*

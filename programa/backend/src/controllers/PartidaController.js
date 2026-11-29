@@ -43,6 +43,7 @@ export default class PartidaController {
         socket.on('partida:crear', this.crearPartida.bind(this, socket))
         socket.on('partida:unirse', this.unirseAPartida.bind(this, socket))
         socket.on('partida:color:seleccionar', this.seleccionarColor.bind(this, socket))
+        socket.on('partida:editar', this.editarPartida.bind(this, socket))
         socket.on('partida:espera:salir', this.salirDePartidasEnEspera.bind(this, socket))
         socket.on('partida:salir', this.salirDePartidas.bind(this, socket))
         socket.on('partida:sala:salir', this.salirDeSalaEspera.bind(this, socket))
@@ -60,7 +61,6 @@ export default class PartidaController {
      * Objetivo: proporcionar al formulario la configuración vigente del servidor.
      */
     enviarOpcionesCreacion(socket, acuseRecibo) {
-        // Por seguridad, se verifica si ya tiene nickname
         const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
         if (!nickname) return
 
@@ -77,7 +77,6 @@ export default class PartidaController {
      * Objetivo: Delegar la creación al servicio PartidaManager.
      */
     async crearPartida(socket, datosPartida, acuseRecibo) {
-        // Por seguridad, se verifica si ya tiene nickname
         const nicknameAnfitrion = this.verificarNicknameReservado(socket, acuseRecibo)
         if (!nicknameAnfitrion) return
 
@@ -119,6 +118,24 @@ export default class PartidaController {
             solicitud.codigoPartida,
             nickname,
             solicitud.color,
+        )
+        this.responder(acuseRecibo, respuesta)
+    }
+
+    /*
+     * Entradas: socket solicitante, { codigoPartida, datosPartida } y acuse de Socket.IO.
+     * Salidas: resultado de editar la configuración de la partida en espera.
+     * Restricciones: el socket debe tener nickname reservado y ser el anfitrión de la sala.
+     * Objetivo: delegar la edición al PartidaManager para que valide y avise a la sala.
+     */
+    editarPartida(socket, solicitud, acuseRecibo) {
+        const nickname = this.verificarNicknameReservado(socket, acuseRecibo)
+        if (!nickname) return
+
+        const respuesta = this.partidaManager.editarPartida(
+            solicitud && solicitud.codigoPartida,
+            nickname,
+            solicitud && solicitud.datosPartida,
         )
         this.responder(acuseRecibo, respuesta)
     }

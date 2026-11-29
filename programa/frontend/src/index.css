@@ -1,7 +1,3 @@
-/*
-    Archivo principal de estilos CSS para la aplicación web.
-*/
-
 @font-face {
   font-family: 'Pixel Emulator';
   src: url('./fonts/PixelEmulator.ttf') format('truetype');
@@ -113,6 +109,11 @@ input:focus-visible {
 .boton-juego.MuiButton-root.Mui-disabled {
   translate: none;
   box-shadow: none;
+}
+
+* {
+  scrollbar-color: #0ed145a6 transparent;
+  scrollbar-width: thin;
 }
 
 ::selection {

@@ -30,7 +30,7 @@ export default class RepositorioPartidas {
         this.coleccion = this.cliente
             .db(this.configuracionBaseDatos.nombre)
             .collection(this.configuracionBaseDatos.coleccionPartidas)
-        await this.coleccion.createIndex({ fechaFin: -1 })
+        await this.coleccion.createIndex({ tematica: 1 })
         return true
     }
 
@@ -57,10 +57,13 @@ export default class RepositorioPartidas {
             tipoJuego: resultadoPartida.tipoJuego,
             valorObjetivo: resultadoPartida.valorObjetivo,
             motivoFin: resultadoPartida.motivoFin,
+            duracionSegundos: resultadoPartida.duracionSegundos ?? null,
             jugadores: resultadoPartida.jugadores.map((jugador) => ({
                 nickname: jugador.nickname,
                 color: jugador.color,
                 largoFinal: jugador.largoFinal,
+                alimentosComidos: jugador.alimentosComidos ?? 0,
+                venenosComidos: jugador.venenosComidos ?? 0,
                 puesto: jugador.puesto,
             })),
             ganadores: [...resultadoPartida.ganadores],
@@ -75,24 +78,66 @@ export default class RepositorioPartidas {
     }
 
     /*
-     * Entradas: ninguna.
-     * Salidas: lista de ganadores con nickname, largo, temática, tipo, código y fecha, del más reciente al más antiguo.
-     * Restricciones: se consultan como máximo limiteHistorial partidas.
-     * Objetivo: entregar el historial de ganadores para el ranking (RF-22).
+     * Entradas: temática a consultar, por ejemplo 'Estándar' o 'Fruit mix'.
+     * Salidas: lista con el mejor resultado histórico de cada ganador, ordenada del mejor al peor.
+     * Restricciones: devuelve como máximo limiteHistorial jugadores; las temáticas nunca se mezclan.
+     * Objetivo: entregar el ranking histórico de una temática (RF-22).
      */
-    async obtenerHistorialGanadores() {
-        const limite = this.configuracionBaseDatos.limiteHistorial
+    async obtenerRanking(tematica) {
         const partidas = this.coleccion
-            ? await this.coleccion.find({}, { projection: { _id: 0 } }).sort({ fechaFin: -1 }).limit(limite).toArray()
-            : this.partidasEnMemoria.slice(-limite).reverse()
+            ? await this.coleccion.find({ tematica }, { projection: { _id: 0 } }).toArray()
+            : this.partidasEnMemoria.filter((partida) => partida.tematica === tematica)
 
-        return partidas.flatMap((partida) => partida.ganadores.map((nickname) => ({
-            nickname,
-            largo: partida.jugadores.find((jugador) => jugador.nickname === nickname)?.largoFinal ?? 0,
-            tematica: partida.tematica,
-            tipoJuego: partida.tipoJuego,
-            codigo: partida.codigo,
-            fechaFin: partida.fechaFin,
-        })))
+        const mejoresPorJugador = new Map()
+        for (const partida of partidas) {
+            for (const nickname of partida.ganadores) {
+                const jugador = partida.jugadores.find((participante) => participante.nickname === nickname)
+                const resultado = {
+                    nickname,
+                    largo: jugador?.largoFinal ?? 0,
+                    duracionSegundos: this.obtenerDuracionSegundos(partida),
+                    valorObjetivo: partida.valorObjetivo,
+                    tematica: partida.tematica,
+                    codigo: partida.codigo,
+                    fechaFin: partida.fechaFin,
+                }
+                const mejorActual = mejoresPorJugador.get(nickname)
+                const victorias = (mejorActual?.victorias ?? 0) + 1
+                if (!mejorActual || this.compararResultados(resultado, mejorActual) < 0) {
+                    mejoresPorJugador.set(nickname, { ...resultado, victorias })
+                } else {
+                    mejorActual.victorias = victorias
+                }
+            }
+        }
+
+        return Array.from(mejoresPorJugador.values())
+            .sort((primero, segundo) => this.compararResultados(primero, segundo))
+            .slice(0, this.configuracionBaseDatos.limiteHistorial)
+    }
+
+    /*
+     * Entradas: registro de una partida guardada.
+     * Salidas: segundos que duró el juego, o null si no se conoce.
+     * Restricciones: los registros antiguos de tipo tiempo usan su duración configurada.
+     * Objetivo: desempatar el ranking por quién logró el resultado en menos tiempo.
+     */
+    obtenerDuracionSegundos(partida) {
+        if (Number.isFinite(partida.duracionSegundos)) return partida.duracionSegundos
+        return partida.tipoJuego === 'tiempo' ? Math.round(partida.valorObjetivo * 60) : null
+    }
+
+    /*
+     * Entradas: dos resultados con largo, duracionSegundos y fechaFin.
+     * Salidas: número negativo si el primero es mejor, positivo si es peor.
+     * Restricciones: una duración desconocida cuenta como la peor.
+     * Objetivo: ordenar por mayor largo, luego menor duración y luego quién lo logró primero.
+     */
+    compararResultados(primero, segundo) {
+        const duracionPrimero = primero.duracionSegundos ?? Number.MAX_SAFE_INTEGER
+        const duracionSegundo = segundo.duracionSegundos ?? Number.MAX_SAFE_INTEGER
+        return segundo.largo - primero.largo
+            || duracionPrimero - duracionSegundo
+            || new Date(primero.fechaFin) - new Date(segundo.fechaFin)
     }
 }
