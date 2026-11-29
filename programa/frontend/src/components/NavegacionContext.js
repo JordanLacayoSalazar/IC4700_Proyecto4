@@ -1,4 +1,4 @@
 import { createContext } from 'react'
 
-const NavegacionContext = createContext({ establecerPartidaEnJuego: () => {} })
+const NavegacionContext = createContext({ establecerPartidaEnJuego: () => {}, abrirRanking: () => {} })
 export default NavegacionContext

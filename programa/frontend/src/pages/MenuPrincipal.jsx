@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Box, Button, Typography } from '@mui/material'
 import LaunchIcon from '@mui/icons-material/Launch'
 import { LayoutGroup, motion } from 'motion/react'
@@ -43,10 +43,12 @@ function MenuPrincipal({ nickname, onSalir }) {
   const versionIngresoRef = useRef(versionConexion)
   const [opcionActivaId, setOpcionActivaId] = useState(null)
   const [tamanoImagenOrigen, setTamanoImagenOrigen] = useState(null)
-  const [estadoTransicion, setEstadoTransicion] = useState('inactiva') // 'inactiva' | 'regresando'
+  const [estadoTransicion, setEstadoTransicion] = useState('inactiva')
+  const opcionPendienteRef = useRef(null)
+  const escenarioRef = useRef(null)
 
   const partesRetornoListasRef = useRef({
-    desaparecerInterfaz: false, // Ej: una interfaz es CrearPartida
+    desaparecerInterfaz: false,
     moverImagen: false,
   })
 
@@ -71,9 +73,17 @@ function MenuPrincipal({ nickname, onSalir }) {
    */
   function intentarTerminarRegreso() {
     const { desaparecerInterfaz, moverImagen } = partesRetornoListasRef.current
-    if (desaparecerInterfaz && moverImagen) {
-      limpiarEstadoTransicion()
-    }
+    if (!desaparecerInterfaz || !moverImagen) return
+
+    const opcionPendiente = opcionPendienteRef.current
+    opcionPendienteRef.current = null
+    limpiarEstadoTransicion()
+    if (!opcionPendiente) return
+
+    const indiceOpcion = opcionesMenu.findIndex((opcion) => opcion.numero === opcionPendiente)
+    const tarjeta = escenarioRef.current?.querySelectorAll('.tarjeta-menu')[indiceOpcion]
+    if (tarjeta) capturarTamanoImagen(tarjeta)
+    setOpcionActivaId(opcionPendiente)
   }
 
   /*
@@ -183,7 +193,17 @@ function MenuPrincipal({ nickname, onSalir }) {
     manejarReconexion()
   }, [versionConexion])
 
-  const valorNavegacion = useMemo(() => ({ establecerPartidaEnJuego: setPartidaEnJuego }), [])
+  const abrirRankingDesdePartida = useCallback(async () => {
+    await PartidaApi.salirDePartidas()
+    opcionPendienteRef.current = '03'
+    partesRetornoListasRef.current = { desaparecerInterfaz: false, moverImagen: false }
+    setEstadoTransicion('regresando')
+  }, [])
+
+  const valorNavegacion = useMemo(() => ({
+    establecerPartidaEnJuego: setPartidaEnJuego,
+    abrirRanking: abrirRankingDesdePartida,
+  }), [abrirRankingDesdePartida])
 
   return (
     <Layout
@@ -201,7 +221,7 @@ function MenuPrincipal({ nickname, onSalir }) {
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       >
         <LayoutGroup id="opciones-menu">
-          <Box className="escenario-menu">
+          <Box className="escenario-menu" ref={escenarioRef}>
             <Box className={`opciones-menu ${opcionActivaId ? 'menu-con-opcion' : ''}`}>
               {opcionesMenu.map((opcion) => (
                 <BotonMenu

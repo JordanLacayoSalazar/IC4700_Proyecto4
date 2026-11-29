@@ -33,6 +33,102 @@
   line-height: 1.7;
 }
 
+.vista-tablero-juego .motivo-resultado.MuiTypography-root {
+  color: var(--texto-secundario);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.podio-ganadores {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 14px;
+  border: 1px solid #ffd23e66;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 0%, #ffd23e2e, #ffd23e05 70%);
+}
+
+.icono-trofeo-resultado.MuiSvgIcon-root {
+  color: #ffd23e;
+  font-size: clamp(48px, 8vw, 72px);
+  filter: drop-shadow(0 0 14px #ffd23e88);
+}
+
+.vista-tablero-juego .titulo-ganadores.MuiTypography-root {
+  color: #ffd23e;
+  font-size: clamp(20px, 3.4vw, 30px);
+  letter-spacing: 0.06em;
+}
+
+.lista-ganadores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.tarjeta-ganador {
+  display: flex;
+  min-width: 140px;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 18px;
+  border: 2px solid var(--color-ganador);
+  border-radius: 10px;
+  background: #061009;
+  box-shadow: 0 0 18px -4px var(--color-ganador);
+}
+
+.vista-tablero-juego .nombre-ganador.MuiTypography-root {
+  color: var(--texto-principal);
+  font-size: clamp(14px, 2.4vw, 18px);
+}
+
+.vista-tablero-juego .largo-ganador.MuiTypography-root {
+  color: var(--texto-secundario);
+  font-size: 10px;
+}
+
+.tabla-resultados-partida tr.fila-ganador td {
+  background: #ffd23e14;
+  color: #ffe58a;
+}
+
+.jugador-resultado {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acciones-resultado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.boton-resultado.MuiButton-root {
+  min-width: 150px;
+  min-height: 44px;
+  border-color: var(--verde-borde-fuerte);
+  background-color: #4bfa8314;
+  color: var(--texto-principal);
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 11px;
+  text-transform: none;
+}
+
+.boton-resultado.MuiButton-root:hover,
+.boton-resultado-principal.MuiButton-root {
+  background-color: var(--verde-acento);
+  color: #061009;
+}
+
 .contenedor-tabla-resultados {
   width: 100%;
   overflow-x: auto;

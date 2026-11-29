@@ -1,5 +1,8 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Box, Button, Typography } from '@mui/material'
+import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
+import HomeIcon from '@mui/icons-material/Home'
+import LeaderboardIcon from '@mui/icons-material/Leaderboard'
 import { AnimatePresence, motion } from 'motion/react'
 import PartidaApi from '../api/PartidaApi.js'
 import NavegacionContext from './NavegacionContext.js'
@@ -170,7 +173,18 @@ function TableroJuego({
   const [inicioEn, setInicioEn] = useState(null)
   const [segundosCuentaRegresiva, setSegundosCuentaRegresiva] = useState(0)
   const { notificar } = useNotificaciones()
-  const { establecerPartidaEnJuego } = useContext(NavegacionContext)
+  const { establecerPartidaEnJuego, abrirRanking } = useContext(NavegacionContext)
+
+  /*
+   * Entradas: ninguna.
+   * Salidas: retira al jugador de la partida terminada en el servidor y vuelve al menú.
+   * Restricciones: se usa desde la pantalla de resultados.
+   * Objetivo: liberar de memoria la partida cuando todos sus jugadores salen (RF-31).
+   */
+  async function salirAlMenu() {
+    await PartidaApi.salirDePartidas()
+    onVolver()
+  }
 
   useEffect(() => {
     establecerPartidaEnJuego(estadoJuego === 'terminada' ? null : codigoPartida)
@@ -394,20 +408,41 @@ function TableroJuego({
   return (
     <Box className={`vista-tablero-juego ${estadoJuego === 'terminada' ? 'vista-resultado-juego' : ''}`}>
       {estadoJuego === 'terminada' && resultadoPartida ? (
-        <Box className="pantalla-resultado-partida">
-          <Typography component="h2">Partida finalizada</Typography>
-          <Typography component="p">{mensajesFinPartida[resultadoPartida.motivoFin]}</Typography>
-          <Typography component="p">Temática: {resultadoPartida.tematica}</Typography>
-          <Typography component="p">Código de partida: {resultadoPartida.codigo}</Typography>
-          {resultadoPartida.esEmpate ? (
-            <Typography component="p" role="status">
-              Empate entre: {resultadoPartida.ganadores.join(', ')}
+        <motion.div
+          className="pantalla-resultado-partida"
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <Typography component="p" className="motivo-resultado">{mensajesFinPartida[resultadoPartida.motivoFin]}</Typography>
+          <Box className="podio-ganadores" role="status">
+            <EmojiEventsIcon className="icono-trofeo-resultado" />
+            <Typography component="h2" className="titulo-ganadores">
+              {resultadoPartida.ganadores.includes(nickname)
+                ? (resultadoPartida.esEmpate ? '¡Empataste en primer lugar!' : '¡Ganaste!')
+                : (resultadoPartida.esEmpate ? 'Empate' : 'Ganador')}
             </Typography>
-          ) : (
-            <Typography component="p" role="status">
-              Ganador: {resultadoPartida.ganadores[0] || 'Sin ganador'}
-            </Typography>
-          )}
+            <Box className="lista-ganadores">
+              {resultadoPartida.ganadores.length === 0 && (
+                <Typography component="p" className="nombre-ganador">Sin ganador</Typography>
+              )}
+              {resultadoPartida.jugadores
+                .filter((jugador) => resultadoPartida.ganadores.includes(jugador.nickname))
+                .map((jugador) => (
+                  <motion.div
+                    key={jugador.nickname}
+                    className="tarjeta-ganador"
+                    style={{ '--color-ganador': jugador.color || '#0ed145' }}
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: 0.25, type: 'spring', stiffness: 260, damping: 18 }}
+                  >
+                    <Typography component="p" className="nombre-ganador">{jugador.nickname}</Typography>
+                    <Typography component="p" className="largo-ganador">{jugador.largoFinal} celdas</Typography>
+                  </motion.div>
+                ))}
+            </Box>
+          </Box>
           <Box className="contenedor-tabla-resultados">
             <table className="tabla-resultados-partida">
               <caption>Clasificación final por largo de serpiente</caption>
@@ -416,28 +451,45 @@ function TableroJuego({
                   <th scope="col">Puesto</th>
                   <th scope="col">Jugador</th>
                   <th scope="col">Largo final</th>
-                  <th scope="col">Resultado</th>
                 </tr>
               </thead>
               <tbody>
-                {resultadoPartida.jugadores.map((jugador) => {
-                  const esGanador = resultadoPartida.ganadores.includes(jugador.nickname)
-                  return (
-                    <tr key={jugador.nickname}>
-                      <td>{jugador.puesto}</td>
-                      <td>{jugador.nickname}</td>
-                      <td>{jugador.largoFinal}</td>
-                      <td>{esGanador ? (resultadoPartida.esEmpate ? 'Empate' : 'Ganador') : '—'}</td>
-                    </tr>
-                  )
-                })}
+                {resultadoPartida.jugadores.map((jugador) => (
+                  <tr
+                    key={jugador.nickname}
+                    className={resultadoPartida.ganadores.includes(jugador.nickname) ? 'fila-ganador' : ''}
+                  >
+                    <td>{jugador.puesto}</td>
+                    <td>
+                      <Box component="span" className="jugador-resultado">
+                        <Box
+                          component="span"
+                          className="muestra-color-jugador-tablero"
+                          style={{ backgroundColor: jugador.color || '#ffffff' }}
+                          aria-hidden="true"
+                        />
+                        {jugador.nickname}
+                        {jugador.nickname === nickname && ' (tú)'}
+                      </Box>
+                    </td>
+                    <td>{jugador.largoFinal}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </Box>
-          <Button className="boton-juego" variant="contained" onClick={onVolver}>
-            Volver
-          </Button>
-        </Box>
+          <Typography component="p">
+            Partida {resultadoPartida.codigo} · Temática: {resultadoPartida.tematica}
+          </Typography>
+          <Box className="acciones-resultado">
+            <Button className="boton-juego boton-resultado" variant="outlined" startIcon={<HomeIcon />} onClick={salirAlMenu}>
+              Menú
+            </Button>
+            <Button className="boton-juego boton-resultado boton-resultado-principal" variant="contained" startIcon={<LeaderboardIcon />} onClick={abrirRanking}>
+              Ranking
+            </Button>
+          </Box>
+        </motion.div>
       ) : (
         <>
       <Typography component="h2">Partida {codigoPartida}</Typography>
