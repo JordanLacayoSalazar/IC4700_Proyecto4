@@ -106,6 +106,14 @@
   grid-row: 1;
 }
 
+.vista-opcion-menu:has(.vista-tablero-juego) .interfaz-opcion-menu {
+  grid-column: 1 / -1;
+}
+
+.vista-opcion-menu:has(.vista-tablero-juego) .ancla-imagen-menu {
+  visibility: hidden;
+}
+
 .imagen-menu-destino {
   min-height: 0;
   flex: none;

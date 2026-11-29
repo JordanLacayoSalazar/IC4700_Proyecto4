@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Box, Button, Typography } from '@mui/material'
+import { AnimatePresence, motion } from 'motion/react'
 import PartidaApi from '../api/PartidaApi.js'
 import NavegacionContext from './NavegacionContext.js'
 import useNotificaciones from '../notificaciones/useNotificaciones.js'
@@ -328,6 +329,8 @@ function TableroJuego({
           }
         }
 
+        contexto.save()
+        contexto.globalAlpha = serpiente.inmovilizadaHasta ? 0.4 : 1
         contexto.fillStyle = serpiente.color || '#ffffff'
         contexto.strokeStyle = '#061009'
         contexto.lineWidth = Math.max(1, tamanoCelda * 0.08)
@@ -348,6 +351,7 @@ function TableroJuego({
         }
 
         if (serpiente.direccion) dibujarOjos(contexto, cabeza, cola[0] || serpiente.direccion, tamanoCelda)
+        contexto.restore()
       }
 
       contexto.fillStyle = '#ff4b3e'
@@ -440,37 +444,62 @@ function TableroJuego({
       <Typography component="p">
         Tablero: {tablero.tamano} x {tablero.tamano} celdas
       </Typography>
-      {estadoJuego === 'esperandoListos' && (
-        <>
-          <Typography component="p" role="status">
-            Listos: {jugadoresListos.length} / {cantidadJugadores}. Presiona U para prepararte.
-          </Typography>
-          <Button
-            className="boton-juego"
-            variant="contained"
-            onClick={marcarListo}
-            disabled={jugadoresListos.includes(nickname)}
-          >
-            {jugadoresListos.includes(nickname) ? 'Estás listo' : 'Estoy listo (U)'}
-          </Button>
-        </>
-      )}
-      {estadoJuego === 'cuentaRegresiva' && (
-        <Typography component="p" role="status" aria-live="polite">
-          ¡Todos listos! La partida inicia en {segundosCuentaRegresiva}
-        </Typography>
-      )}
-      {estadoJuego === 'enCurso' && (
-        <Typography component="p" role="status">
-          Partida en curso. Usa las flechas para dirigir tu serpiente. El veneno es morado.
-        </Typography>
-      )}
+      <Typography component="p" role="status">
+        {estadoJuego === 'enCurso'
+          ? 'Usa las flechas para dirigir tu serpiente. El veneno es morado.'
+          : `Listos: ${jugadoresListos.length} / ${cantidadJugadores}`}
+      </Typography>
       <Box className="zona-tablero-juego">
         <Box ref={contenedorRef} className="contenedor-tablero-juego">
           <canvas
             ref={canvasRef}
             aria-label={`Tablero de ${tablero.tamano} por ${tablero.tamano} celdas, con alimentos y veneno`}
           />
+          <AnimatePresence>
+            {(estadoJuego === 'esperandoListos' || estadoJuego === 'cuentaRegresiva') && (
+              <motion.div
+                key="capa-inicio"
+                className="capa-inicio-tablero"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, transition: { duration: 0.4 } }}
+              >
+                {estadoJuego === 'esperandoListos' ? (
+                  jugadoresListos.includes(nickname) ? (
+                    <>
+                      <Typography component="p" className="titulo-capa-inicio">¡Listo!</Typography>
+                      <Typography component="p" className="detalle-capa-inicio">Esperando a los demás jugadores...</Typography>
+                    </>
+                  ) : (
+                    <>
+                      <Typography component="p" className="titulo-capa-inicio">
+                        Presiona <span className="tecla-capa-inicio">U</span>
+                      </Typography>
+                      <Typography component="p" className="detalle-capa-inicio">cuando estés listo para empezar</Typography>
+                      <Button className="boton-juego boton-capa-inicio" variant="contained" onClick={marcarListo}>
+                        Estoy listo
+                      </Button>
+                    </>
+                  )
+                ) : (
+                  <AnimatePresence mode="popLayout">
+                    <motion.p
+                      key={segundosCuentaRegresiva}
+                      className="numero-cuenta-regresiva"
+                      role="status"
+                      aria-live="assertive"
+                      initial={{ scale: 1.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.6, opacity: 0 }}
+                      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      {segundosCuentaRegresiva > 0 ? segundosCuentaRegresiva : '¡Ya!'}
+                    </motion.p>
+                  </AnimatePresence>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </Box>
         <Box component="aside" className="panel-info-tablero-juego" aria-label="Estado de la partida">
           <Typography component="h3">Estado de la partida</Typography>

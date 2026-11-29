@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+<defs>
+<pattern id="cuadricula" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#1f2c23" stroke-width="1"/></pattern>
+<radialGradient id="vineta" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.65"/></radialGradient>
+<radialGradient id="foco" cx="50%" cy="45%" r="45%"><stop offset="0%" stop-color="#0ed145" stop-opacity="0.22"/><stop offset="100%" stop-color="#0ed145" stop-opacity="0"/></radialGradient>
+<filter id="brillo" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="400" height="300" fill="#0a0f0b"/>
+<rect width="400" height="300" fill="url(#foco)"/>
+<rect width="400" height="300" fill="url(#cuadricula)"/>
+<rect x="80" y="180" width="80" height="120" fill="#aeb9b1" stroke="#061009" stroke-width="2"/>
+<rect x="160" y="140" width="80" height="160" fill="#ffd23e" stroke="#061009" stroke-width="2"/>
+<rect x="240" y="200" width="80" height="100" fill="#d98b4a" stroke="#061009" stroke-width="2"/>
+<g fill="#061009" opacity="0.55"><rect x="111" y="205" width="6" height="6"/><rect x="117" y="205" width="6" height="6"/><rect x="123" y="205" width="6" height="6"/><rect x="123" y="211" width="6" height="6"/><rect x="111" y="217" width="6" height="6"/><rect x="117" y="217" width="6" height="6"/><rect x="123" y="217" width="6" height="6"/><rect x="111" y="223" width="6" height="6"/><rect x="111" y="229" width="6" height="6"/><rect x="117" y="229" width="6" height="6"/><rect x="123" y="229" width="6" height="6"/></g>
+<g fill="#061009" opacity="0.55"><rect x="197" y="165" width="6" height="6"/><rect x="191" y="171" width="6" height="6"/><rect x="197" y="171" width="6" height="6"/><rect x="197" y="177" width="6" height="6"/><rect x="197" y="183" width="6" height="6"/><rect x="191" y="189" width="6" height="6"/><rect x="197" y="189" width="6" height="6"/><rect x="203" y="189" width="6" height="6"/></g>
+<g fill="#061009" opacity="0.55"><rect x="271" y="225" width="6" height="6"/><rect x="277" y="225" width="6" height="6"/><rect x="283" y="225" width="6" height="6"/><rect x="283" y="231" width="6" height="6"/><rect x="271" y="237" width="6" height="6"/><rect x="277" y="237" width="6" height="6"/><rect x="283" y="237" width="6" height="6"/><rect x="283" y="243" width="6" height="6"/><rect x="271" y="249" width="6" height="6"/><rect x="277" y="249" width="6" height="6"/><rect x="283" y="249" width="6" height="6"/></g>
+<g filter="url(#brillo)">
+<path d="M150 46 H126 V66 Q126 86 152 90" fill="none" stroke="#e0a91f" stroke-width="9"/>
+<path d="M250 46 H274 V66 Q274 86 248 90" fill="none" stroke="#e0a91f" stroke-width="9"/>
+<path d="M146 28 H254 V58 Q254 106 200 112 Q146 106 146 58 Z" fill="#ffd23e"/>
+<rect x="190" y="110" width="20" height="16" fill="#e0a91f"/>
+<rect x="170" y="124" width="60" height="16" fill="#ffd23e"/>
+</g>
+<path d="M162 38 V62 Q162 88 182 98" fill="none" stroke="#fff6c2" stroke-width="6" opacity="0.6"/>
+<rect x="146" y="28" width="108" height="6" fill="#fff6c2" opacity="0.5"/>
+<g filter="url(#brillo)"><rect x="140" y="160" width="20" height="20" fill="#3ea6ff" stroke="#061009" stroke-width="2"/><rect x="120" y="160" width="20" height="20" fill="#3ea6ff" stroke="#061009" stroke-width="2"/><rect x="100" y="160" width="20" height="20" fill="#3ea6ff" stroke="#061009" stroke-width="2"/><rect x="80" y="160" width="20" height="20" fill="#3ea6ff" stroke="#061009" stroke-width="2"/></g><rect x="152" y="172.5" width="4" height="4" fill="#061009"/><rect x="152" y="163.5" width="4" height="4" fill="#061009"/>
+<g filter="url(#brillo)"><rect x="240" y="180" width="20" height="20" fill="#ff5fa2" stroke="#061009" stroke-width="2"/><rect x="260" y="180" width="20" height="20" fill="#ff5fa2" stroke="#061009" stroke-width="2"/><rect x="280" y="180" width="20" height="20" fill="#ff5fa2" stroke="#061009" stroke-width="2"/><rect x="300" y="180" width="20" height="20" fill="#ff5fa2" stroke="#061009" stroke-width="2"/></g><rect x="244" y="183.5" width="4" height="4" fill="#061009"/><rect x="244" y="192.5" width="4" height="4" fill="#061009"/>
+<g fill="#fff6c2" filter="url(#brillo)"><rect x="108.5" y="63" width="3" height="14"/><rect x="103" y="68.5" width="14" height="3"/></g>
+<g fill="#fff6c2" filter="url(#brillo)"><rect x="288.5" y="43" width="3" height="14"/><rect x="283" y="48.5" width="14" height="3"/></g>
+<g fill="#fff6c2" filter="url(#brillo)"><rect x="328.5" y="123" width="3" height="14"/><rect x="323" y="128.5" width="14" height="3"/></g>
+<g fill="#fff6c2" filter="url(#brillo)"><rect x="68.5" y="123" width="3" height="14"/><rect x="63" y="128.5" width="14" height="3"/></g>
+<rect width="400" height="300" fill="url(#vineta)"/>
+</svg>

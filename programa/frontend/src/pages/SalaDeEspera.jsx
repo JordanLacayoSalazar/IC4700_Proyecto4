@@ -234,6 +234,8 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
 
   const paletaColores = partida.paletaColores
 
+  const jugadoresSala = Object.entries(coloresPartida)
+  const espaciosLibres = Math.max(0, partida.cantidadJugadores - jugadoresSala.length)
   const todosTienenColor = Object.values(coloresPartida).every((color) => Boolean(color))
   const puedeEntrar = cantidadJugadores === partida.cantidadJugadores && todosTienenColor
 
@@ -268,6 +270,38 @@ function SalaDeEspera({ partida, nickname, onVolver }) {
       <Typography component="p" className="temporizador-sala-espera">
         Tiempo para iniciar: <span>{minutos}:{segundos}</span>
       </Typography>
+      <Box className="jugadores-sala-espera">
+        <Typography component="p" className="contador-jugadores-sala" role="status" aria-live="polite">
+          {cantidadJugadores} de {partida.cantidadJugadores} jugadores
+        </Typography>
+        <Box component="ul" className="lista-jugadores-sala">
+          {jugadoresSala.map(([nicknameJugador, colorJugador], indice) => (
+            <Box component="li" key={nicknameJugador} className="jugador-sala">
+              <Box
+                component="span"
+                className={`color-jugador-sala ${colorJugador ? '' : 'color-jugador-pendiente'}`}
+                style={colorJugador ? { backgroundColor: colorJugador } : undefined}
+                aria-hidden="true"
+              />
+              <Typography component="span" className="nombre-jugador-sala">
+                {nicknameJugador}
+                {nicknameJugador === nickname && ' (tú)'}
+              </Typography>
+              {(indice === 0 || !colorJugador) && (
+                <Typography component="span" className="detalle-jugador-sala">
+                  {colorJugador ? 'Anfitrión' : 'Eligiendo color...'}
+                </Typography>
+              )}
+            </Box>
+          ))}
+          {Array.from({ length: espaciosLibres }, (_, indice) => (
+            <Box component="li" key={`libre-${indice}`} className="jugador-sala jugador-sala-libre">
+              <Box component="span" className="color-jugador-sala color-jugador-pendiente" aria-hidden="true" />
+              <Typography component="span" className="nombre-jugador-sala">Esperando jugador...</Typography>
+            </Box>
+          ))}
+        </Box>
+      </Box>
       <Box className="paleta-sala-espera" aria-label="Colores de serpiente">
         <Typography component="p" className="instruccion-color-sala">
           {colorSeleccionado ? 'Color de tu serpiente' : 'Elige el color de tu serpiente'}

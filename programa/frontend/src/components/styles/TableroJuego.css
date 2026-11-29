@@ -1,6 +1,6 @@
 .vista-tablero-juego {
   display: flex;
-  width: min(100%, 980px);
+  width: min(100%, 1240px);
   max-height: 100%;
   flex-direction: column;
   align-items: center;
@@ -86,29 +86,79 @@
 }
 
 .zona-tablero-juego {
-  display: flex;
+  display: grid;
   width: 100%;
   min-height: 0;
-  align-items: flex-start;
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(220px, 1fr);
+  align-items: start;
   gap: 16px;
 }
 
 .contenedor-tablero-juego {
-  width: min(72vh, calc(100vw - 340px), 680px);
+  position: relative;
+  width: min(calc(100svh - 280px), calc(100vw - 340px), 680px);
   min-width: 0;
-  flex: 0 1 auto;
+  grid-column: 2;
   aspect-ratio: 1;
   border: 2px solid var(--verde-borde-fuerte);
   background: #101510;
   box-shadow: 0 14px 38px #00000066;
 }
 
+.capa-inicio-tablero {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  background: #050806b8;
+  backdrop-filter: blur(2px);
+}
+
+.vista-tablero-juego .titulo-capa-inicio.MuiTypography-root {
+  color: var(--texto-principal);
+  font-size: clamp(22px, 4.5vw, 40px);
+}
+
+.tecla-capa-inicio {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0.1em 0.3em;
+  border: 2px solid var(--verde-acento);
+  border-radius: 6px;
+  color: var(--verde-acento);
+  box-shadow: 0 4px 0 #0ed14566;
+}
+
+.vista-tablero-juego .detalle-capa-inicio.MuiTypography-root {
+  color: var(--texto-secundario);
+  font-size: clamp(10px, 1.6vw, 13px);
+}
+
+.boton-capa-inicio.MuiButton-root {
+  min-height: 42px;
+  background-color: var(--verde-acento);
+  color: #061009;
+  font-family: 'Pixel Emulator', sans-serif;
+  font-size: 11px;
+  text-transform: none;
+}
+
+.vista-tablero-juego .numero-cuenta-regresiva {
+  color: var(--verde-acento);
+  font-size: clamp(72px, 18vw, 180px);
+  line-height: 1;
+  text-shadow: 0 0 28px #0ed14599;
+}
+
 .panel-info-tablero-juego {
   width: 220px;
-  max-height: min(72vh, 680px);
+  max-height: min(calc(100svh - 280px), 680px);
   box-sizing: border-box;
-  flex: 0 0 220px;
+  grid-column: 3;
   padding: 14px;
   overflow-y: auto;
   border: 1px solid var(--verde-borde-fuerte);
@@ -155,21 +205,22 @@
 @media (max-width: 760px) {
   .vista-tablero-juego {
     width: min(100%, 760px);
+    overflow-y: auto;
   }
 
   .zona-tablero-juego {
-    flex-direction: column;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
   }
 
   .contenedor-tablero-juego {
-    width: min(72vh, calc(100vw - 48px), 680px);
-    flex: 0 0 auto;
+    width: min(calc(100svh - 220px), calc(100vw - 48px), 680px);
+    grid-column: 1;
   }
 
   .panel-info-tablero-juego {
     width: min(100%, 680px);
     max-height: 240px;
-    flex-basis: auto;
+    grid-column: 1;
   }
 }
